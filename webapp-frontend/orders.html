@@ -1,3 +1,10 @@
+<!-- Funtionalities:
+        - tables: assign, update, make available
+        - create orders: select menu items and quantities, assign to restuarnt tables
+            - modify orders
+        - order status: search + view
+-->
+
 <!DOCTYPE html>
 <html lang="en">
     <head>
@@ -25,8 +32,45 @@
         </header>
 
         <!-- main content differs by page -->
-        <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-10">
-            
+        <main class="flex-1 flex max-w-6xl w-full mx-auto px-4 pt-10 pb-5">
+            <div class="flex w-full justify-center gap-10">
+                <!--tables-->
+                <div class="inline-flec felx-col items-center justify-center w-65/100 h-full justify-center bg-[#567C8D]">
+                    <div class="flex w-full h-8/10 justify-center bg-[#F5EFEB] mb-3 outline-dotted outline-1 rounded">
+                        hi
+                    </div>
+
+                    <!--buttons-->
+                    <button class="px-2 py-2 rounded bg-[#C8D9E6]">hi whats up</button>
+                    <button class="px-2 py-2 rounded bg-[#C8D9E6]">hey</button>
+                </div>
+    
+
+                <!--buttons-->
+                <div class="inline-flex flex-col items-center w-35/100 justify-start py-2 outline-dotted outline-1 rounded px-2 py-2">
+                    <a href="createOrders.html" class="w-full text-center px-2 py-2 mb-5 bg-[#567C8D] text-white rounded-lg shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90">+ Create Order</a>
+
+                    <!--search bar-->
+                    <div class="relative rounded bg-[#F5EFEB] mb-2 w-full border border-[#2D3F52]">
+                        <div class="absolute inset-y-0 start-0 flex items-center ps-2 pointer-events-none">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
+                        </div>
+                        <input type="search" id="search" class="w-full h-full rounded px-1 py-1 bg-transparent placeholder:text-body ps-9 pe-14" placeholder="Search by Order#"/>
+                        <button class="absolute end-1 top-0.75 px-1 py-0.5 text-sm text-white bg-[#2D3F52] hover:bg-[#2D3F52]-strong px-1 shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#2D3F52]/90 rounded">Search</button>
+                    </div>
+                       
+                    <!--dynamic scroll???-->
+                    <div class="w-full border border-[#2D3F52] h-full mb-1 rounded">
+                        <p class="w-full bg-[#F5EFEB]">example listings
+                            <br/>a<br/>b<br/>c<br/>d
+                        </p>
+                    </div>
+                    <div class="flex w-full justify-end">
+                        <button class="px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Modify Order</button>
+                    </div>
+                    
+                </div>
+            </div>
         </main>
 
         <!-- footer later goes into base.html?? -->

@@ -11,13 +11,15 @@
 
     <body class="bg-[#F5EFEB] border-b border-slate-200 min-h-screen flex flex-col">
         <!-- navbar later in base.html -->
-        <header>
+        <header class="bg-[#C8D9E6]">
             <nav class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-                <a href="index.html" class="font-bold text-xl text-[#567C8D]">logo here</a>
+                <a href="index.html" class="font-bold text-xl text-[#567C8D]">
+                    <!--home icon-->
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-10"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" /></svg>
+                </a>
 
                 <div class="space-x-6 text-sm font-medium text-slate-600">
-                    <a href="dashboard.html" class="hover:text-[#567C8D]">Dashboard</a>
-                    <a href="login.html" class="px-4 py-2 bg-[#567C8D] text-white rounded-lg hover:bg-[#567C8D]">Login</a>
+                    <a href="dashboard.html" class="px-4 py-2 bg-[#567C8D] text-white rounded-lg hover:bg-[#567C8D]">Dashboard</a>
                 </div>
             </nav>
         </header>
@@ -25,13 +27,25 @@
         <!-- main content differs by page -->
         <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-10">
             <h1 class="text-3xl font-bold tracking-tight text-center text-[#2D3F52]">Welcome to the Restuarant ദ്ദി(˵ •̀ ᴗ - ˵ ) ✧</h1>
-            <p class="mt-2 text-slate-600 text-center">Start building your Tailwind components here.</p>
+            <p class="mt-2 text-slate-600 text-center">Created by Megan Wong, Jasnoor Kaur, Gargee Desai.</p>
 
             <div class="flex w-full justify-center pt-15 gap-15">
-                <button class="bg-transparent text-[#2D3F52] font-semibold w-50 h-50 py-4 outline-dotted outline-[#567C8D] shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#EBF3FF] rounded">Orders</button>
-                <button class="bg-transparent text-[#2D3F52] font-semibold w-50 h-50 px-4 py-4 outline-dotted outline-[#567C8D] shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#EBF3FF] rounded">Inventory</button>
+                <!--orders button-->
+                <a href="orders.html" class="inline-flex items-center justify-center text-xl text-[#2D3F52] font-semibold w-50 h-50 py-4 outline-dotted outline-[#567C8D] shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#C8D9E6]/40 rounded">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25ZM6.75 12h.008v.008H6.75V12Zm0 3h.008v.008H6.75V15Zm0 3h.008v.008H6.75V18Z" /></svg>
+                    <span>ORDERS</span>
+                </a>
+                <!--inventory button-->
+                <a href="inventory.html" class="inline-flex items-center justify-center text-xl text-[#2D3F52] font-semibold w-50 h-50 py-4 outline-dotted outline-[#567C8D] shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#C8D9E6]/40 rounded">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6"><path stroke-linecap="round" stroke-linejoin="round" d="m21 7.5-9-5.25L3 7.5m18 0-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" /></svg>
+                    <span>INVENTORY</span>
+                </a>
+                <!--menu button-->
+                <a href="menu.html" class="inline-flex items-center justify-center text-xl text-[#2D3F52] font-semibold w-50 h-50 py-4 outline-dotted outline-[#567C8D] shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#C8D9E6]/40 rounded">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8.25v-1.5m0 1.5c-1.355 0-2.697.056-4.024.166C6.845 8.51 6 9.473 6 10.608v2.513m6-4.871c1.355 0 2.697.056 4.024.166C17.155 8.51 18 9.473 18 10.608v2.513M15 8.25v-1.5m-6 1.5v-1.5m12 9.75-1.5.75a3.354 3.354 0 0 1-3 0 3.354 3.354 0 0 0-3 0 3.354 3.354 0 0 1-3 0 3.354 3.354 0 0 0-3 0 3.354 3.354 0 0 1-3 0L3 16.5m15-3.379a48.474 48.474 0 0 0-6-.371c-2.032 0-4.034.126-6 .371m12 0c.39.049.777.102 1.163.16 1.07.16 1.837 1.094 1.837 2.175v5.169c0 .621-.504 1.125-1.125 1.125H4.125A1.125 1.125 0 0 1 3 20.625v-5.17c0-1.08.768-2.014 1.837-2.174A47.78 47.78 0 0 1 6 13.12M12.265 3.11a.375.375 0 1 1-.53 0L12 2.845l.265.265Zm-3 0a.375.375 0 1 1-.53 0L9 2.845l.265.265Zm6 0a.375.375 0 1 1-.53 0L15 2.845l.265.265Z" /></svg>
+                    <span>MENU</span>
+                </a>
             </div>
-            
         </main>
 
         <!-- footer later goes into base.html?? -->

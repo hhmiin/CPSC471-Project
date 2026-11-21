@@ -36,21 +36,21 @@
             <div class="flex w-full justify-center gap-10">
                 <!--tables-->
                     <!--pan within the tables-->
-                <div class="inline-flec felx-col items-center justify-center w-65/100 h-full justify-center">
-                    <label class="font-semibold ps-2">TABLES:</label>
+                <div class="inline-flex flex-col w-65/100 h-full justify-center">
+                    <label class="font-semibold ps-2 justify-start">TABLES:</label>
                     <div class="flex flex-col w-full h-77/100 items-center justify-center bg-[#F5EFEB] px-4 py-4 mb-3 outline-dotted outline-1 gap-15 overflow-auto touch-pan-x touch-pan-y rounded">
                         <div class="flex gap-17">
                             <!--make the colours persist when clicked-->
-                            <button class="w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">1</button>
-                            <button class="w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">3</button>
-                            <button class="w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">5</button>
-                            <button class="w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">7</button>
+                            <button onclick="selectTable(this)" class="table-btn w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">1</button>
+                            <button onclick="selectTable(this)" class="table-btn w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">3</button>
+                            <button onclick="selectTable(this)" class="table-btn w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">5</button>
+                            <button onclick="selectTable(this)" class="table-btn w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">7</button>
                         </div>
                         <div class="flex gap-17">
-                            <button class="w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">2</button>
-                            <button class="w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">4</button>
-                            <button class="w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">6</button>
-                            <button class="w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">8</button>
+                            <button onclick="selectTable(this)" class="table-btn w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">2</button>
+                            <button onclick="selectTable(this)" class="table-btn w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">4</button>
+                            <button onclick="selectTable(this)" class="table-btn w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">6</button>
+                            <button onclick="selectTable(this)" class="table-btn w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">8</button>
                         </div>
                         
                     </div>
@@ -58,14 +58,14 @@
                     <!--buttons-->
                     <div class="flex w-full justify-end px-2 gap-4">
                         <!--disable buttons until a table is clicked-->
-                        <button class="px-2 py-2 rounded bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90">Unassign Table</button>
-                        <button class="px-2 py-2 rounded bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90">Assign Table</button>
+                        <button id="unassignBtn" disabled class="px-2 py-2 rounded bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 disabled:opacity-50 disabled:cursor-not-allowed">Unassign Table</button>
+                        <button id="assignBtn" disabled class="px-2 py-2 rounded bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 disabled:opacity-50 disabled:cursor-not-allowed">Assign Table</button>
                     </div>
                 </div>
     
 
                 <!--buttons-->
-                <div class="inline-flex flex-col items-center w-35/100 justify-start py-2 outline-dotted outline-1 rounded px-2 py-2">
+                <div class="inline-flex flex-col items-center w-35/100 justify-start outline-dotted outline-1 rounded px-2 py-2">
                     <!--transition to updateOrder that is blank-->
                     <a href="updateOrder.html" class="w-full text-center px-2 py-2 mb-5 bg-[#567C8D] text-white rounded-lg shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90">+ Create Order</a>
 
@@ -98,5 +98,26 @@
         <footer class="bg-[#F5EFEB] border-t border-slate-200 py-6 text-center text-sm text-[#2D3F52]">
             &copy; 2026 Resturant Operations Management System
         </footer>
+
+        <!--some functionalities-->
+        <script>
+            let selectedTable = null;
+
+            function selectTable(clickedTable) {
+                const tables = document.querySelectorAll(".table-btn"); // use the content of "" as the condition for finding elements within the document
+
+                // clear highlights from other tables - can only press one at a time
+                tables.forEach(table => {
+                    table.classList.remove("bg-[#567C8D]/40");
+                });
+
+                // persist colour on clicked tables
+                clickedTable.classList.add("bg-[#567C8D]/40");
+                selectedTable = clickedTable;
+
+                document.getElementById("unassignBtn").disabled = false;
+                document.getElementById("assignBtn").disabled = false;
+            }
+        </script>
     </body>
 </html>

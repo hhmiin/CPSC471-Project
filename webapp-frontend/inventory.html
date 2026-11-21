@@ -25,13 +25,109 @@
         </header>
 
         <!-- main content differs by page -->
-        <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-10">
+        <main class="flex-1 flex max-w-6xl w-full mx-auto px-4 pt-10 pb-5">
+            <div class="flex w-full justify-center gap-10">
             
+                <!--view pending orders-->
+                <div class="inline-flex flex-col w-30/100 justify-start outline-dotted outline-1 rounded px-2 py-2">
+                    <!--transition to updateOrder that is blank-->
+                    <label class="font-semibold justify-start">INCOMING ORDERS:</label>
+                    <!--search bar-->
+                    <div class="relative rounded bg-[#F5EFEB] items-center mb-2 w-full border border-[#2D3F52]">
+                        <div class="absolute inset-y-0 start-0 flex items-center ps-2 pointer-events-none">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
+                        </div>
+                        <input type="search" id="search" class="w-full h-full rounded px-1 py-1 bg-transparent placeholder:text-body ps-9 pe-14" placeholder="Search by Order#"/>
+                        <button class="absolute end-1 top-0.75 px-1 py-0.5 text-sm text-white bg-[#2D3F52] hover:bg-[#2D3F52]-strong px-1 shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#2D3F52]/90 rounded">Search</button>
+                    </div>
+                       
+                    <!--dynamic scroll???-->
+                    <div class="w-full border border-[#2D3F52] h-full mb-1 rounded overflow-y-scroll">
+                        <p class="w-full bg-[#F5EFEB] px-2">example listings
+                            <br/>a<br/>b<br/>c<br/>d
+                        </p>
+                    </div> 
+                    <div class="flex w-full justify-end">
+                        <!--disable button until a listing is clicked-->
+                        <a href="updateOrder.html" class="px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Update Order Status</a>
+                    </div>
+                    
+                </div>
+
+                <!--inventory-->
+                <div class="inline-flex flex-col w-65/100 h-full justify-center">
+                    <label class="font-semibold ps-2 justify-start">INVENTORY:</label>
+
+                    <!--inventory editable grid-->
+                    <div class="w-full h-full border border-[#2D3F52] mb-1 overflow-y-auto p-3 rounded">
+                        <div id="inventory-grid" class="grid grid-cols-2 lg:grid-cols-3 gap-3">
+                            <!--inventory items - repeat for all in database-->
+                            <div class="inventory-item border border-[#2D3F52] p-2 bg-[#C8D9E6] rounded-lg">
+                                <label class="font-semibold">Milk</label>
+                                <p class="text-sm">Quantity: <span>5</span> kg</p>
+                            </div>
+                            <div class="inventory-item border border-[#2D3F52] p-2 bg-[#C8D9E6] rounded-lg">
+                                <label class="font-semibold">Eggs</label>
+                                <p class="text-sm">Quantity: <span>24</span> units</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!--buttons-->
+                    <div class="flex w-full justify-end gap-2">
+                        <button id="editBtn" onclick="editInventory()" class="px-4 py-2 bg-[#567C8D] text-white rounded hover:bg-[#567C8D]/90">Edit</button>
+                        <button id="saveBtn" onclick="saveInventory()" class="hidden px-4 py-2 bg-[#567C8D] text-white rounded hover:bg-[#567C8D]/90">Save</button>
+                        <button id="addBtn" onclick="addInventory()" class="hidden px-4 py-2 bg-[#567C8D] text-white rounded hover:bg-[#567C8D]/90">Add</button>
+                    </div>
+                </div>
+            </div>
         </main>
 
         <!-- footer later goes into base.html?? -->
         <footer class="bg-[#F5EFEB] border-t border-slate-200 py-6 text-center text-sm text-[#2D3F52]">
             &copy; 2026 Resturant Operations Management System
         </footer>
+
+        <!--some functionalities-->
+        <script>
+            // switch to edit mode
+            function editInventory() {
+                const items = document.querySelectorAll(".inventory-item"); // find all HTML elements matching the CSS selector
+
+                items.forEach(item => {
+                    const name = item.querySelector("label");
+                    const quantity = item.querySelector("span");
+
+                    // replace text with inputed fields
+                        // innerHTML is the text between the > <
+
+                    name.innerHTML = `<input type="text" value="${name.textContent}" class="border rounded px-1 w-full font-semibold">`; 
+
+                    quantity.innerHTML = `<input type="number" value="${quantity.textContent}" class="border rounded px-1 w-16">`;
+                });
+
+                document.getElementById("editBtn").classList.add("hidden"); // edit button is hidden
+                document.getElementById("saveBtn").classList.remove("hidden"); // save button is visible
+                document.getElementById("addBtn").classList.remove("hidden")
+            }
+
+            // save and switch back to view mode
+            function saveInventory() {
+                const items = document.querySelectorAll(".inventory-item"); // find all matching HTML elements
+
+                items.forEach(item => {
+                    const nameInput = item.querySelector("label input"); // taking input that is a descendant of a label
+                    const quantityInput = item.querySelector("span input"); // descendant of span
+
+                    // replace input fields with text
+                    item.querySelector("label").textContent = nameInput.value;
+                    item.querySelector("span").textContent = quantityInput.value;
+                });
+
+                document.getElementById("saveBtn").classList.add("hidden"); // save hidden
+                document.getElementById("editBtn").classList.remove("hidden"); // edit visible 
+                document.getElementById("addBtn").classList.add("hidden");
+            }
+        </script>
     </body>
 </html>

@@ -38,7 +38,7 @@
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
                         </div>
                         <input type="search" id="search" class="w-full h-full rounded px-1 py-1 bg-transparent placeholder:text-body ps-9 pe-14" placeholder="Search by Order#"/>
-                        <button class="absolute end-1 top-0.75 px-1 py-0.5 text-sm text-white bg-[#2D3F52] hover:bg-[#2D3F52]-strong px-1 shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#2D3F52]/90 rounded">Search</button>
+                        <button id="searchBtn" class="absolute end-1 top-0.75 px-1 py-0.5 text-sm text-white bg-[#2D3F52] hover:bg-[#2D3F52]-strong px-1 shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#2D3F52]/90 rounded">Search</button>
                     </div>
                        
                     <!--dynamic scroll???-->
@@ -47,9 +47,10 @@
                             <br/>a<br/>b<br/>c<br/>d
                         </p>
                     </div> 
-                    <div class="flex w-full justify-end">
+                    <div class="flex w-full justify-end gap-3">
                         <!--disable button until a listing is clicked-->
-                        <a href="updateOrder.html" class="px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Update Order Status</a>
+                        <button id="increaseBtn" class="px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Advance</button>
+                        <button id="decreaseBtn" class="px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Revert</button>
                     </div>
                     
                 </div>
@@ -61,7 +62,7 @@
                     <!--inventory editable grid-->
                     <div class="w-full h-full border border-[#2D3F52] mb-1 overflow-y-auto p-3 rounded">
                         <div id="inventory-grid" class="grid grid-cols-2 lg:grid-cols-3 gap-3">
-                            <!--inventory items - repeat for all in database-->
+                            <!--sample inventory items - repeat for all in database-->
                             <div class="inventory-item border border-[#2D3F52] p-2 bg-[#C8D9E6] rounded-lg">
                                 <label class="font-semibold">Milk</label>
                                 <p class="text-sm">Quantity: <span>5</span> kg</p>
@@ -75,9 +76,9 @@
 
                     <!--buttons-->
                     <div class="flex w-full justify-end gap-2">
-                        <button id="editBtn" onclick="editInventory()" class="px-4 py-2 bg-[#567C8D] text-white rounded hover:bg-[#567C8D]/90">Edit</button>
-                        <button id="saveBtn" onclick="saveInventory()" class="hidden px-4 py-2 bg-[#567C8D] text-white rounded hover:bg-[#567C8D]/90">Save</button>
-                        <button id="addBtn" onclick="addInventory()" class="hidden px-4 py-2 bg-[#567C8D] text-white rounded hover:bg-[#567C8D]/90">Add</button>
+                        <button id="editBtn" onclick="editInventory()" class="px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Edit</button>
+                        <button id="saveBtn" onclick="saveInventory()" class="hidden px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Save</button>
+                        <button id="addBtn" onclick="addInventory()" class="hidden px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Add</button>
                     </div>
                 </div>
             </div>

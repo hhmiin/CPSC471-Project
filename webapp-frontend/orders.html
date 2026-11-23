@@ -80,14 +80,17 @@
                        
                     <!--dynamic scroll???-->
                     <div class="w-full border border-[#2D3F52] h-full mb-1 rounded overflow-y-scroll">
-                        <p class="w-full bg-[#F5EFEB] px-2">example listings
-                            <br/>a<br/>b<br/>c<br/>d
-                        </p>
+                        <div id="orderList" class="flex flex-col w-full h-full border border-[#2D3F52] mb-1 overflow-y-scroll rounded">
+                            <button onclick="selectOrder(this)" class="order-item w-full text-left px-2 py-1.5 hover:bg-[#567C8D]/40 border-b border-black/70">Order #1 - Table 1</button>
+                            <button onclick="selectOrder(this)" class="order-item w-full text-left px-2 py-1.5 hover:bg-[#567C8D]/40 border-b border-black/70">Order #2 - Table 7</button>
+                            <button onclick="selectOrder(this)" class="order-item w-full text-left px-2 py-1.5 hover:bg-[#567C8D]/40 border-b border-black/70">Order #3 - Table 2</button>
+
+                        </div>
                     </div> 
                     <div class="flex w-full justify-end">
                         <!--disable button until a listing is clicked-->
                         <!--transition to updateOrder that is filled in with data parsed from database-->
-                        <a href="updateOrder.html" class="px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Modify Order</a>
+                        <button id="modifyBtn" onclick="goToModify()" disabled class="px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded disabled:opacity-50 disabled:cursor-not-allowed">Modify Order</button>
                     </div>
                     
                 </div>
@@ -102,8 +105,10 @@
         <!--some functionalities-->
         <script>
             let selectedTable = null;
+            let selectedOrder = null;
 
             function selectTable(clickedTable) {
+                const tAlreadySelected = clickedTable.classList.contains("bg-[#567C8D]/40");
                 const tables = document.querySelectorAll(".table-btn"); // use the content of "" as the condition for finding elements within the document
 
                 // clear highlights from other tables - can only press one at a time
@@ -111,12 +116,44 @@
                     table.classList.remove("bg-[#567C8D]/40");
                 });
 
+                if (tAlreadySelected) {
+                    selectTable = null;
+                    document.getElementById("unassignBtn").disabled = true;
+                    document.getElementById("assignBtn").disabled = true;
+                    return;
+                }
+
                 // persist colour on clicked tables
                 clickedTable.classList.add("bg-[#567C8D]/40");
                 selectedTable = clickedTable;
 
                 document.getElementById("unassignBtn").disabled = false;
                 document.getElementById("assignBtn").disabled = false;
+            }
+
+            function selectOrder(clickedOrder) {
+                const oAlreadySelected = clickedOrder.classList.contains("bg-[#567C8D]/40");
+                const orders = document.querySelectorAll(".order-item");
+
+                orders.forEach(order => {
+                    order.classList.remove("bg-[#567C8D]/40");
+                });
+
+                if (oAlreadySelected) { // reset
+                    selectedOrder = null;
+                    document.getElementById("modifyBtn").disabled = true;
+                    return; // skip the rest
+                }
+
+                clickedOrder.classList.add("bg-[#567C8D]/40");
+                selectedOrder = clickedOrder;
+
+                document.getElementById("modifyBtn").disabled = false;
+            }
+
+            function goToModify() {
+                if (!selectedOrder) return;
+                window.location.href = "updateOrder.html";
             }
         </script>
     </body>

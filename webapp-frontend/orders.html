@@ -81,6 +81,7 @@
                     <!--dynamic scroll???-->
                     <div class="w-full border border-[#2D3F52] h-full mb-1 rounded overflow-y-scroll">
                         <div id="orderList" class="flex flex-col w-full h-full border border-[#2D3F52] mb-1 overflow-y-scroll rounded">
+                            <!--these should be orders-->
                             <button onclick="selectOrder(this)" class="order-item w-full text-left px-2 py-1.5 hover:bg-[#567C8D]/40 border-b border-black/70">Order #1 - Table 1</button>
                             <button onclick="selectOrder(this)" class="order-item w-full text-left px-2 py-1.5 hover:bg-[#567C8D]/40 border-b border-black/70">Order #2 - Table 7</button>
                             <button onclick="selectOrder(this)" class="order-item w-full text-left px-2 py-1.5 hover:bg-[#567C8D]/40 border-b border-black/70">Order #3 - Table 2</button>
@@ -107,6 +108,7 @@
             let selectedTable = null;
             let selectedOrder = null;
 
+            // persisting colour
             function selectTable(clickedTable) {
                 const tAlreadySelected = clickedTable.classList.contains("bg-[#567C8D]/40");
                 const tables = document.querySelectorAll(".table-btn"); // use the content of "" as the condition for finding elements within the document
@@ -131,6 +133,7 @@
                 document.getElementById("assignBtn").disabled = false;
             }
 
+            // persisting colour
             function selectOrder(clickedOrder) {
                 const oAlreadySelected = clickedOrder.classList.contains("bg-[#567C8D]/40");
                 const orders = document.querySelectorAll(".order-item");
@@ -151,6 +154,7 @@
                 document.getElementById("modifyBtn").disabled = false;
             }
 
+            // maybe edit within, don't go to another page
             function goToModify() {
                 if (!selectedOrder) return;
                 window.location.href = "updateOrder.html";

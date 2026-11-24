@@ -33,30 +33,35 @@
                         <!-- add new for each item-->
                         <!--add spans to edit-->
                         <div class="menu-item w-full px-2 py-2 border-b border-[#2D3F52]">
-                            <p class="text-lg ">Burger <span>$4.99</span></p>
-                            <p class="text-sm">description</p> <!--make inline?-->
+                            <label class="font-semibold block">Burger</label>
+                            $<span class="price text-sm">4.99</span>
+                            <span class="desc text-sm">description here</span>
                         </div>
                         <div class="menu-item w-full px-2 py-2 border-b border-[#2D3F52]">
-                            <p class="text-lg">Fries <span>$2.99</span></p>
-                            <p class="text-sm">description</p> <!--make inline?-->
+                            <label class="font-semibold block">Fries</label>
+                            $<span class="price text-sm">2.99</span>
+                            <span class="desc text-sm">description here</span>
                         </div>
                     </div>
 
-                    <!--right-->
+                    <!--right - structured slightly differently!!!-->
                     <div class="flex flex-col px-2 py-2 text-right outline-dotted outline-1">
                         <p class="text-2xl font-bold">Drinks</p>
                         <!--add as many as needed-->
                         <div class="menu-item w-full px-2 py-2 border-b border-[#2D3F52]">
-                            <p class="text-lg ">Sparkling Lemonade <span>$3.99</span></p>
-                            <p class="text-sm">description</p> <!--make inline?-->
+                            <label class="font-semibold block">Sparkling Lemonade</label>
+                            <p>$<span class="price text-sm">3.99</span></p>
+                            <span class="desc text-sm">description here</span>
                         </div>
 
                     </div>
                 </div>
-                <div class="flex w-full justify-end">
+                <div class="flex w-full justify-end gap-3">
                     <!--disable button until a listing is clicked-->
                     <!--fill in onclick with function-->
-                    <button id="editBtn" onclick="" class="px-4 py-1 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Edit</button>
+                    <button id="editBtn" onclick="editMenu()" class="px-4 py-1 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Edit</button>
+                    <button id="saveBtn" onclick="saveMenu()" class="hidden px-4 py-1 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Save</button>
+                    <button id="addBtn" onclick="" class="hidden px-4 py-1 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Add</button>
                 </div>
         </main>
 
@@ -64,5 +69,44 @@
         <footer class="bg-[#F5EFEB] border-t border-slate-200 py-6 text-center text-sm text-[#2D3F52]">
             &copy; 2026 Resturant Operations Management System
         </footer>
+
+        <script>
+            function editMenu() {
+                const items = document.querySelectorAll(".menu-item");
+
+                items.forEach(item => {
+                    const name = item.querySelector("label");
+                    const price = item.querySelector(".price");
+                    const desc = item.querySelector(".desc");
+
+                    name.innerHTML = `<input type="text" value="${name.textContent}" class="border rounded px-1 w-full font-semibold">`;
+                    price.innerHTML = `<input type="number" step="0.01" value="${price.textContent}" class="border rounded px-1 w-20">`;
+                    desc.innerHTML = `<input type="text" value="${desc.textContent}" class="border rounded px-1 w-full">`;
+                });
+
+                document.getElementById("editBtn").classList.add("hidden");
+                document.getElementById("saveBtn").classList.remove("hidden");
+                document.getElementById("addBtn").classList.remove("hidden");
+            }
+
+            function saveMenu() {
+                const items = document.querySelectorAll(".menu-item");
+
+                items.forEach(item => {
+                    const name = item.querySelector("label");
+                    const price = item.querySelector(".price");
+                    const desc = item.querySelector(".desc");
+
+                    name.innerHTML = name.querySelector("input").value;
+                    price.innerHTML = price.querySelector("input").value;
+                    desc.innerHTML = desc.querySelector("input").value;
+                });
+
+                document.getElementById("editBtn").classList.remove("hidden");
+                document.getElementById("saveBtn").classList.add("hidden");
+                document.getElementById("addBtn").classList.add("hidden");
+            }
+        </script>
+
     </body>
 </html>

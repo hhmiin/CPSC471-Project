@@ -1,10 +1,3 @@
-<!-- Funtionalities:
-        - tables: assign, update, make available
-        - create orders: select menu items and quantities, assign to restuarnt tables
-            - modify orders
-        - order status: search + view
--->
-
 <!DOCTYPE html>
 <html lang="en">
     <head>
@@ -34,13 +27,12 @@
         <!-- main content differs by page -->
         <main class="flex-1 flex max-w-6xl w-full mx-auto px-4 pt-10 pb-5">
             <div class="flex w-full justify-center gap-10">
-                <!--tables-->
-                    <!--pan within the tables-->
+                <!--table selection grid-->
                 <div class="inline-flex flex-col w-65/100 h-full justify-center">
                     <label class="font-semibold ps-2 justify-start">TABLES:</label>
                     <div class="flex flex-col w-full h-77/100 items-center justify-center bg-[#F5EFEB] px-4 py-4 mb-3 outline-dotted outline-1 gap-15 overflow-auto touch-pan-x touch-pan-y rounded">
                         <div class="flex gap-17">
-                            <!--make the colours persist when clicked-->
+                            <!--make the colours persist when clicked with a function(see below)-->
                             <button onclick="selectTable(this)" class="table-btn w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">1</button>
                             <button onclick="selectTable(this)" class="table-btn w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">3</button>
                             <button onclick="selectTable(this)" class="table-btn w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">5</button>
@@ -55,21 +47,18 @@
                         
                     </div>
 
-                    <!--buttons-->
+                    <!--assign and unassign buttons, disabled until a table is selected-->
                     <div class="flex w-full justify-end px-2 gap-4">
-                        <!--disable buttons until a table is clicked-->
                         <button id="unassignBtn" disabled class="px-2 py-2 rounded bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 disabled:opacity-50 disabled:cursor-not-allowed">Unassign Table</button>
                         <button id="assignBtn" disabled class="px-2 py-2 rounded bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 disabled:opacity-50 disabled:cursor-not-allowed">Assign Table</button>
                     </div>
                 </div>
     
-
-                <!--buttons-->
                 <div class="inline-flex flex-col items-center w-35/100 justify-start outline-dotted outline-1 rounded px-2 py-2">
-                    <!--transition to updateOrder that is blank-->
+                    <!--transition to updateOrder, a form to fill in an order-->
                     <a href="updateOrder.html" class="w-full text-center px-2 py-2 mb-5 bg-[#567C8D] text-white rounded-lg shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90">+ Create Order</a>
 
-                    <!--search bar-->
+                    <!--search bar to search for orders-->
                     <div class="relative rounded bg-[#F5EFEB] mb-2 w-full border border-[#2D3F52]">
                         <div class="absolute inset-y-0 start-0 flex items-center ps-2 pointer-events-none">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
@@ -78,16 +67,18 @@
                         <button class="absolute end-1 top-0.75 px-1 py-0.5 text-sm text-white bg-[#2D3F52] hover:bg-[#2D3F52]-strong px-1 shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#2D3F52]/90 rounded">Search</button>
                     </div>
                        
-                    <!--dynamic scroll???-->
+                    <!--list of orders-->
                     <div class="w-full border border-[#2D3F52] h-full mb-1 rounded overflow-y-scroll">
-                        <p class="w-full bg-[#F5EFEB] px-2">example listings
-                            <br/>a<br/>b<br/>c<br/>d
-                        </p>
+                        <div id="orderList" class="flex flex-col w-full h-full border border-[#2D3F52] mb-1 overflow-y-scroll rounded">
+                            <button onclick="selectOrder(this)" class="order-item w-full text-left px-2 py-1.5 hover:bg-[#567C8D]/40 border-b border-black/70">Order #1 - Table 1</button>
+                            <button onclick="selectOrder(this)" class="order-item w-full text-left px-2 py-1.5 hover:bg-[#567C8D]/40 border-b border-black/70">Order #2 - Table 7</button>
+                            <button onclick="selectOrder(this)" class="order-item w-full text-left px-2 py-1.5 hover:bg-[#567C8D]/40 border-b border-black/70">Order #3 - Table 2</button>
+                        </div>
                     </div> 
                     <div class="flex w-full justify-end">
-                        <!--disable button until a listing is clicked-->
+                        <!--disable button until an order is selected-->
                         <!--transition to updateOrder that is filled in with data parsed from database-->
-                        <a href="updateOrder.html" class="px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Modify Order</a>
+                        <button id="modifyBtn" onclick="goToModify()" disabled class="px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded disabled:opacity-50 disabled:cursor-not-allowed">Modify Order</button>
                     </div>
                     
                 </div>
@@ -99,11 +90,14 @@
             &copy; 2026 Resturant Operations Management System
         </footer>
 
-        <!--some functionalities-->
+        <!--some javascript functionalities-->
         <script>
             let selectedTable = null;
+            let selectedOrder = null;
 
+            // function for persisting colour when table selected
             function selectTable(clickedTable) {
+                const tAlreadySelected = clickedTable.classList.contains("bg-[#567C8D]/40");
                 const tables = document.querySelectorAll(".table-btn"); // use the content of "" as the condition for finding elements within the document
 
                 // clear highlights from other tables - can only press one at a time
@@ -111,12 +105,47 @@
                     table.classList.remove("bg-[#567C8D]/40");
                 });
 
+                if (tAlreadySelected) {
+                    selectTable = null;
+                    document.getElementById("unassignBtn").disabled = true;
+                    document.getElementById("assignBtn").disabled = true;
+                    return;
+                }
+
                 // persist colour on clicked tables
                 clickedTable.classList.add("bg-[#567C8D]/40");
                 selectedTable = clickedTable;
 
                 document.getElementById("unassignBtn").disabled = false;
                 document.getElementById("assignBtn").disabled = false;
+            }
+
+            // function for persisting colour when order selected
+            function selectOrder(clickedOrder) {
+                const oAlreadySelected = clickedOrder.classList.contains("bg-[#567C8D]/40");
+                const orders = document.querySelectorAll(".order-item");
+
+                orders.forEach(order => {
+                    order.classList.remove("bg-[#567C8D]/40");
+                });
+
+                if (oAlreadySelected) { // reset
+                    selectedOrder = null;
+                    document.getElementById("modifyBtn").disabled = true;
+                    return; // skip the rest
+                }
+
+                clickedOrder.classList.add("bg-[#567C8D]/40");
+                selectedOrder = clickedOrder;
+
+                document.getElementById("modifyBtn").disabled = false;
+            }
+
+            // modify selected order by transitioning to updateOrder.html with data parsed from database
+                // maybe edit within, don't go to another page - to be considered
+            function goToModify() {
+                if (!selectedOrder) return;
+                window.location.href = "updateOrder.html";
             }
         </script>
     </body>

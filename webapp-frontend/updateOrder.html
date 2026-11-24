@@ -25,15 +25,90 @@
         </header>
 
         <!-- main content differs by page -->
-        <main class="flex flex-col max-w-6xl w-full mx-auto px-10 py-10">
-            <!--table, customer, select menu items and set quantity-->
-            <p>make form here</p>
-            <p>fill in with database info of modifying instead of creating</p>
+        <main class="flex-1 flex flex-col max-w-6xl w-full mx-auto px-10 py-10 overflow-y-scroll gap-2">
+            <div class="flex-1 min-h-0 outline-dotted outline-1 px-2 py-2 space-y-2">
+                
+                <!--dynamically change the number in the backend-->
+                <label class="block w-full text-center text-xl font-bold">Order #<span>1</span></label>
+
+                <!--select table dropdown-->
+                <div class="flex">
+                    <select name="" id="tableDropdown" class="w-full border border-[#2D3F52] text-[#2D3F52] text-sm rounded-lg">
+                        <!--add all seated tables - parse from backend-->
+                        <option value="" disabled selected>Select a table...</option>
+                        <option value="1">Table 1</option>
+                        <option value="2">Table 2</option>
+                        <option value="3">Table 3</option>
+                    </select>
+                </div>
+
+                <!--selection rectangles for everything on the menu-->
+                <div id="menu-grid" class="grid grid-cols-3 lg:grid-cols-3 gap-3">
+                    <!--sample items - repeat for all in database-->
+                    <div class="order-item border border-[#2D3F52] p-2 rounded-lg hover:bg-[#C8D9E6]/60">
+                        <label class="font-semibold">Burger</label>
+                        <p class="text-sm flex items-center justify-between">Quantity: 
+                            <button class="plus-btn"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg></button>
+                            <span>0</span>
+                            <button class="minus-btn"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14" /></svg></button>
+                        </p>                        
+                    </div>
+                    <div class="order-item border border-[#2D3F52] p-2 rounded-lg hover:bg-[#C8D9E6]/60">
+                        <label class="font-semibold">Fries</label>
+                        <p class="text-sm flex items-center justify-between">Quantity: 
+                            <button class="plus-btn"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg></button>
+                            <span>0</span>
+                            <button class="minus-btn"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14" /></svg></button>
+                        </p> 
+                    </div>
+                    <div class="order-item border border-[#2D3F52] p-2 rounded-lg hover:bg-[#C8D9E6]/60">
+                        <label class="font-semibold">Sparkling Lemonade</label>
+                        <p class="text-sm flex items-center justify-between">Quantity: 
+                            <button class="plus-btn"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg></button>
+                            <span>0</span>
+                            <button class="minus-btn"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14" /></svg></button>
+                        </p> 
+                    </div>
+                    <div class="order-item border border-[#2D3F52] p-2 rounded-lg hover:bg-[#C8D9E6]/60">
+                        <label class="font-semibold">Chicken Burger</label>
+                        <p class="text-sm flex items-center justify-between">Quantity: 
+                            <button class="plus-btn"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg></button>
+                            <span>0</span>
+                            <button class="minus-btn"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14" /></svg></button>
+                        </p> 
+                    </div>
+                </div>
+            </div>
+            <!--submit order to create it - log in database-->
+            <div class="flex justify-end">
+                    <button class="bg-[#567C8D] px-4 py-1 text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Submit</button>
+            </div>
         </main>
 
         <!-- footer later goes into base.html?? -->
         <footer class="bg-[#F5EFEB] border-t border-slate-200 py-6 text-center text-sm text-[#2D3F52]">
             &copy; 2026 Resturant Operations Management System
         </footer>
+
+        <!--some javascript functionalities-->
+        <script>
+            // function to increase and decrease quantity of each item when + or - clicked
+            document.querySelectorAll(".order-item").forEach(item => {
+                const quan = item.querySelector("span");
+                const plus = item.querySelector(".plus-btn");
+                const minus = item.querySelector(".minus-btn");
+
+                plus.addEventListener("click", () => {
+                    quan.textContent = Number(quan.textContent) + 1;
+                });
+                minus.addEventListener("click", () => {
+                    const current = Number(quan.textContent);
+                    if (current > 0) {
+                        quan.textContent = Number(quan.textContent) - 1;
+                    }
+                });
+            });
+        </script>
+
     </body>
 </html>

@@ -30,9 +30,8 @@
             
                 <!--view pending orders-->
                 <div class="inline-flex flex-col w-30/100 justify-start outline-dotted outline-1 rounded px-2 py-2">
-                    <!--transition to updateOrder that is blank-->
                     <label class="font-semibold justify-start">INCOMING ORDERS:</label>
-                    <!--search bar-->
+                    <!--search bar to search for order items-->
                     <div class="relative rounded bg-[#F5EFEB] items-center mb-2 w-full border border-[#2D3F52]">
                         <div class="absolute inset-y-0 start-0 flex items-center ps-2 pointer-events-none">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
@@ -41,19 +40,19 @@
                         <button id="searchBtn" class="absolute end-1 top-0.75 px-1 py-0.5 text-sm text-white bg-[#2D3F52] hover:bg-[#2D3F52]-strong px-1 shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#2D3F52]/90 rounded">Search</button>
                     </div>
                        
-                    <!--dynamic scroll???-->
+                    <!--list of order items-->
                     <div class="w-full border border-[#2D3F52] h-full mb-1 rounded overflow-y-scroll">
                         <div id="orderList" class="flex flex-col w-full h-full border border-[#2D3F52] mb-1 overflow-y-scroll rounded">
                             <!--these should be order items-->
-                            <button onclick="selectOrder(this)" class="order-item w-full text-left px-2 py-1.5 hover:bg-[#567C8D]/40 border-b border-black/70">Order #1 - Burger: pending</button>
-                            <button onclick="selectOrder(this)" class="order-item w-full text-left px-2 py-1.5 hover:bg-[#567C8D]/40 border-b border-black/70">Order #1 - Fries: in progress</button>
-                            <button onclick="selectOrder(this)" class="order-item w-full text-left px-2 py-1.5 hover:bg-[#567C8D]/40 border-b border-black/70">Order #3 - Chicken Burger: ready</button>
+                            <button onclick="selectOrderItem(this)" class="order-item w-full text-left px-2 py-1.5 hover:bg-[#567C8D]/40 border-b border-black/70">Order #1 - Burger: pending</button>
+                            <button onclick="selectOrderItem(this)" class="order-item w-full text-left px-2 py-1.5 hover:bg-[#567C8D]/40 border-b border-black/70">Order #1 - Fries: in progress</button>
+                            <button onclick="selectOrderItem(this)" class="order-item w-full text-left px-2 py-1.5 hover:bg-[#567C8D]/40 border-b border-black/70">Order #3 - Chicken Burger: ready</button>
 
                         </div>
                     </div> 
                     <div class="flex w-full justify-end gap-3">
-                        <!--disable button until a listing is clicked-->
-                        <!--fill in onclick with function-->
+                        <!--disable button until an order item is clicked-->
+                        <!--can advance or revert the status of an order item-->
                         <button id="increaseBtn" onclick="" disabled class="px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded disabled:opacity-50 disabled:cursor-not-allowed">Advance</button>
                         <button id="decreaseBtn" onclick="" disabled class="px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded disabled:opacity-50 disabled:cursor-not-allowed">Revert</button>
                     </div>
@@ -78,7 +77,7 @@
                         </div>
                     </div>
 
-                    <!--buttons-->
+                    <!--buttons to edit, save, and add inventory items-->
                     <div class="flex w-full justify-end gap-2">
                         <button id="editBtn" onclick="editInventory()" class="px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Edit</button>
                         <button id="saveBtn" onclick="saveInventory()" class="hidden px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Save</button>
@@ -93,9 +92,9 @@
             &copy; 2026 Resturant Operations Management System
         </footer>
 
-        <!--some functionalities-->
+        <!--some javascript functionalities-->
         <script>
-            // switch to edit mode
+            // function to switch to edit mode
             function editInventory() {
                 const items = document.querySelectorAll(".inventory-item"); // find all HTML elements matching the CSS selector
 
@@ -105,15 +104,13 @@
 
                     // replace text with inputed fields
                         // innerHTML is the text between the > <
-
                     name.innerHTML = `<input type="text" value="${name.textContent}" class="border rounded px-1 w-full font-semibold">`; 
-
                     quantity.innerHTML = `<input type="number" value="${quantity.textContent}" class="border rounded px-1 w-16">`;
                 });
 
                 document.getElementById("editBtn").classList.add("hidden"); // edit button is hidden
                 document.getElementById("saveBtn").classList.remove("hidden"); // save button is visible
-                document.getElementById("addBtn").classList.remove("hidden")
+                document.getElementById("addBtn").classList.remove("hidden"); // add button is visible
             }
 
             // save and switch back to view mode
@@ -131,12 +128,12 @@
 
                 document.getElementById("saveBtn").classList.add("hidden"); // save hidden
                 document.getElementById("editBtn").classList.remove("hidden"); // edit visible 
-                document.getElementById("addBtn").classList.add("hidden");
+                document.getElementById("addBtn").classList.add("hidden"); // add hidden
             }
 
-            // persisting colour
-            function selectOrder(clickedOrder) {
-                const oAlreadySelected = clickedOrder.classList.contains("bg-[#567C8D]/40");
+            // function for persisting colour when order item selected
+            function selectOrderItem(clickedOrderItem) {
+                const oAlreadySelected = clickedOrderItem.classList.contains("bg-[#567C8D]/40");
                 const orders = document.querySelectorAll(".order-item");
 
                 orders.forEach(order => {
@@ -144,14 +141,14 @@
                 });
 
                 if (oAlreadySelected) { // reset
-                    selectedOrder = null;
+                    selectedOrderItem = null;
                     document.getElementById("increaseBtn").disabled = true;
                     document.getElementById("decreaseBtn").disabled = true;
                     return; // skip the rest
                 }
 
-                clickedOrder.classList.add("bg-[#567C8D]/40");
-                selectedOrder = clickedOrder;
+                clickedOrderItem.classList.add("bg-[#567C8D]/40");
+                selectedOrderItem = clickedOrderItem;
 
                 document.getElementById("increaseBtn").disabled = false;
                 document.getElementById("decreaseBtn").disabled = false;

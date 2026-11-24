@@ -27,14 +27,13 @@
         <!-- main content differs by page -->
         <main class="flex-1 flex flex-col max-w-6xl w-full mx-auto px-4 pt-10 pb-5 gap-1">
                 <div class="flex-1 grid grid-cols-[7fr_3fr] w-full outline-dotted outline-1 px-4 py-4 rounded gap-10 overflow-y-scroll">
-                    <!--left-->
+                    <!--left side of menu = food-->
                     <div id="foodMenu" class="flex flex-col px-2 py-2 text-left outline-dotted outline-1">
                         <p class="text-3xl font-bold">Menu</p>
-                        <!-- add new for each item-->
-                        <!--add spans to edit-->
+                        <!-- add new for each item, as many as needed-->
                         <div class="menu-item w-full px-2 py-2 border-b border-[#2D3F52]">
                             <label class="font-semibold block">Burger</label>
-                            $<span class="price text-sm">4.99</span>
+                            $<span class="price text-sm">4.99</span> <!--spans allow items to be editable-->
                             <span class="desc text-sm">description here</span>
                         </div>
                         <div class="menu-item w-full px-2 py-2 border-b border-[#2D3F52]">
@@ -44,10 +43,10 @@
                         </div>
                     </div>
 
-                    <!--right - structured slightly differently!!!-->
+                    <!--right side of menu = drinks - structured slightly differently!!!-->
                     <div class="flex flex-col px-2 py-2 text-right outline-dotted outline-1">
                         <p class="text-2xl font-bold">Drinks</p>
-                        <!--add as many as needed-->
+                        <!--add new for each item, as many as needed-->
                         <div class="menu-item w-full px-2 py-2 border-b border-[#2D3F52]">
                             <label class="font-semibold block">Sparkling Lemonade</label>
                             <p>$<span class="price text-sm">3.99</span></p>
@@ -57,8 +56,7 @@
                     </div>
                 </div>
                 <div class="flex w-full justify-end gap-3">
-                    <!--disable button until a listing is clicked-->
-                    <!--fill in onclick with function-->
+                    <!--edit, save, and add menu item buttons-->
                     <button id="editBtn" onclick="editMenu()" class="px-4 py-1 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Edit</button>
                     <button id="saveBtn" onclick="saveMenu()" class="hidden px-4 py-1 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Save</button>
                     <button id="addBtn" onclick="" class="hidden px-4 py-1 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Add</button>
@@ -70,7 +68,9 @@
             &copy; 2026 Resturant Operations Management System
         </footer>
 
+        <!--some javascript functionalities-->
         <script>
+            // function to edit menu items when button clicked
             function editMenu() {
                 const items = document.querySelectorAll(".menu-item");
 
@@ -89,6 +89,7 @@
                 document.getElementById("addBtn").classList.remove("hidden");
             }
 
+            // function to save menu items when button clicked - pass to database
             function saveMenu() {
                 const items = document.querySelectorAll(".menu-item");
 

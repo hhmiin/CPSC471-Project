@@ -27,13 +27,14 @@
         <!-- main content differs by page -->
         <main class="flex-1 flex flex-col max-w-6xl w-full mx-auto px-10 py-10 overflow-y-scroll gap-2">
             <div class="flex-1 min-h-0 outline-dotted outline-1 px-2 py-2 space-y-2">
-                <!--dynamically change the number-->
+                
+                <!--dynamically change the number in the backend-->
                 <label class="block w-full text-center text-xl font-bold">Order #<span>1</span></label>
 
-                <!--select table here-->
+                <!--select table dropdown-->
                 <div class="flex">
                     <select name="" id="tableDropdown" class="w-full border border-[#2D3F52] text-[#2D3F52] text-sm rounded-lg">
-                        <!--add all seated tables-->
+                        <!--add all seated tables - parse from backend-->
                         <option value="" disabled selected>Select a table...</option>
                         <option value="1">Table 1</option>
                         <option value="2">Table 2</option>
@@ -78,7 +79,7 @@
                     </div>
                 </div>
             </div>
-            <!--table, customer, select menu items and set quantity-->
+            <!--submit order to create it - log in database-->
             <div class="flex justify-end">
                     <button class="bg-[#567C8D] px-4 py-1 text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Submit</button>
             </div>
@@ -89,7 +90,9 @@
             &copy; 2026 Resturant Operations Management System
         </footer>
 
+        <!--some javascript functionalities-->
         <script>
+            // function to increase and decrease quantity of each item when + or - clicked
             document.querySelectorAll(".order-item").forEach(item => {
                 const quan = item.querySelector("span");
                 const plus = item.querySelector(".plus-btn");

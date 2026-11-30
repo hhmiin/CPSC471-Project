@@ -10,7 +10,7 @@ FRONTEND_DIR = BASE_DIR.parent / "webapp-frontend"
 load_dotenv(BASE_DIR / ".env")
 
 #security config
-SECRET_KEY =
+SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 DEBUG = os.getenv("DEBUG", "False").lower() == "true"
 ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
 
@@ -88,13 +88,13 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-# Language and time zone
+#language and time zone
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "America/Edmonton"
 USE_I18N = True
 USE_TZ = True
 
-# Static files
+#static files
 STATIC_URL = "/static/"
 STATICFILES_DIRS = [
     directory
@@ -106,5 +106,5 @@ STATICFILES_DIRS = [
 ]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-# Default primary key
+#default primary key
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

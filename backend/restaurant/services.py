@@ -1,0 +1,687 @@
+from decimal import Decimal
+from django.db import connection, transaction
+from django.db.models import F
+from django.utils import timezone
+from .models import (
+    Employee,
+    FOH,
+    BOH,
+    Management,
+    Customer,
+    RestaurantTable,
+    Seats,
+    Order,
+    OrderItem,
+    MenuItem,
+    Ingredient,
+    InventoryEntry,
+    Requires,
+    Supplier,
+    SupplierAddress,
+    Supplies,
+)
+
+#DATABASE HELPER
+def call_procedure(procedure_name, params=None):
+    """
+    Execute a MySQL stored procedure and return its results.
+    """
+    params = params or []
+    with connection.cursor() as cursor:
+        cursor.callproc(procedure_name, params)
+        results = []
+        while True:
+            if cursor.description:
+                columns = [
+                    column[0]
+                    for column in cursor.description
+                ]
+                results.extend([
+                    dict(zip(columns, row))
+                    for row in cursor.fetchall()
+                ])
+            if not cursor.nextset():
+                break
+        return results
+    
+#EMPLOYEE SERVICES
+def get_employees():
+    return list(Employee.objects.all().values())
+
+def get_employee(employee_id):
+    return Employee.objects.get(
+        employee_id=employee_id
+    )
+
+def get_employee_role(employee_id):
+    if FOH.objects.filter(
+        employee_id=employee_id
+    ).exists():
+        return "FOH"
+    if BOH.objects.filter(
+        employee_id=employee_id
+    ).exists():
+        return "BOH"
+    if Management.objects.filter(
+        employee_id=employee_id
+    ).exists():
+        return "Management"
+    return None
+
+@transaction.atomic
+def create_employee(first, last, email, phone, role):
+    if role not in ["FOH", "BOH", "Management"]:
+        raise ValueError("Invalid employee role")
+    employee = Employee.objects.create(
+        first=first,
+        last=last,
+        email=email,
+        phone=phone
+    )
+    if role == "FOH":
+        FOH.objects.create(employee=employee)
+    elif role == "BOH":
+        BOH.objects.create(employee=employee)
+    else:
+        Management.objects.create(employee=employee)
+    return employee.employee_id
+
+def update_employee(employee_id, email, phone):
+    return Employee.objects.filter(
+        employee_id=employee_id
+    ).update(
+        email=email,
+        phone=phone
+    )
+
+#CUSTOMER SERVICES
+def get_customers():
+    return list(Customer.objects.all().values())
+
+def create_customer(first, last):
+    customer = Customer.objects.create(
+        first=first,
+        last=last
+    )
+    return customer.customer_id
+
+def update_customer(customer_id, first, last):
+    return Customer.objects.filter(
+        customer_id=customer_id
+    ).update(
+        first=first,
+        last=last
+    )
+
+# RESTAURANT TABLE SERVICES
+def get_tables():
+    return list(
+        RestaurantTable.objects.all()
+        .order_by("table_id")
+        .values()
+    )
+
+def get_available_tables():
+    return call_procedure(
+        "GetAvailableTables"
+    )
+
+def assign_table(employee_id, customer_id, table_id):
+    return call_procedure(
+        "AssignTable",
+        [
+            employee_id,
+            customer_id,
+            table_id
+        ]
+    )
+
+def unassign_table(table_id):
+    return call_procedure(
+        "UnassignTable",
+        [table_id]
+    )
+
+def get_table_customers(table_id):
+    return list(
+        Seats.objects.filter(
+            table_id=table_id
+        ).values(
+            "customer_id",
+            "customer__first",
+            "customer__last",
+            "employee_id"
+        )
+    )
+
+# MENU SERVICES
+def get_menu():
+    return list(
+        MenuItem.objects.all()
+        .order_by("name")
+        .values()
+    )
+
+def get_available_menu():
+    return list(
+        MenuItem.objects.filter(
+            availability=True
+        ).order_by("name").values()
+    )
+
+def get_menu_item(menu_item_id):
+    return MenuItem.objects.get(
+        menu_item_id=menu_item_id
+    )
+
+@transaction.atomic
+def create_menu_item(
+    name,
+    description,
+    price,
+    employee_id,
+    availability=True
+):
+    price = Decimal(str(price))
+    if price < 0:
+        raise ValueError("Price cannot be negative")
+    if not Management.objects.filter(
+        employee_id=employee_id
+    ).exists():
+        raise ValueError(
+            "Only management can maintain menu items"
+        )
+    item = MenuItem.objects.create(
+        name=name,
+        description=description,
+        price=price,
+        employee_id=employee_id,
+        availability=availability
+    )
+    return item.menu_item_id
+
+def update_menu_item(
+    menu_item_id,
+    name,
+    description,
+    price,
+    availability,
+    employee_id
+):
+    price = Decimal(str(price))
+    if price < 0:
+        raise ValueError("Price cannot be negative")
+
+    if not Management.objects.filter(
+        employee_id=employee_id
+    ).exists():
+        raise ValueError(
+            "Only management can maintain menu items"
+        )
+    return MenuItem.objects.filter(
+        menu_item_id=menu_item_id
+    ).update(
+        name=name,
+        description=description,
+        price=price,
+        availability=availability,
+        employee_id=employee_id
+    )
+
+def remove_menu_item(menu_item_id, employee_id):
+    """
+    Deactivate instead of deleting a menu item.
+    This preserves existing order history.
+    """
+    if not Management.objects.filter(
+        employee_id=employee_id
+    ).exists():
+        raise ValueError(
+            "Only management can remove menu items"
+        )
+    return MenuItem.objects.filter(
+        menu_item_id=menu_item_id
+    ).update(
+        availability=False,
+        employee_id=employee_id
+    )
+
+# RECIPE SERVICES
+def get_recipe(menu_item_id):
+    return list(
+        Requires.objects.filter(
+            menu_item_id=menu_item_id
+        ).values(
+            "ingredient_id",
+            "ingredient__name",
+            "ingredient__unit_of_measure",
+            "quantity_required"
+        )
+    )
+
+def add_recipe_ingredient(
+    menu_item_id,
+    ingredient_id,
+    quantity_required
+):
+    quantity_required = Decimal(
+        str(quantity_required)
+    )
+    if quantity_required <= 0:
+        raise ValueError(
+            "Required quantity must be positive"
+        )
+    Requires.objects.update_or_create(
+        menu_item_id=menu_item_id,
+        ingredient_id=ingredient_id,
+        defaults={
+            "quantity_required": quantity_required
+        }
+    )
+
+def remove_recipe_ingredient(
+    menu_item_id,
+    ingredient_id
+):
+    return Requires.objects.filter(
+        menu_item_id=menu_item_id,
+        ingredient_id=ingredient_id
+    ).delete()
+
+# ORDER SERVICES
+def get_orders():
+    return list(
+        Order.objects.all()
+        .order_by("-order_date_time")
+        .values(
+            "order_id",
+            "order_date_time",
+            "order_status",
+            "table_id",
+            "customer_id",
+            "customer__first",
+            "customer__last",
+            "employee_id",
+            "boh_employee_id"
+        )
+    )
+
+def get_order_details(order_id):
+    return call_procedure(
+        "GetOrderDetails",
+        [order_id]
+    )
+
+def get_order_total(order_id):
+    result = call_procedure(
+        "CalculateOrderTotal",
+        [order_id]
+    )
+    if result:
+        return result[0]
+    return {
+        "Order_ID": order_id,
+        "Order_Total": Decimal("0.00")
+    }
+
+@transaction.atomic
+def create_order(
+    customer_id,
+    employee_id,
+    table_id,
+    items
+):
+    if not items:
+        raise ValueError(
+            "An order must contain at least one item"
+        )
+    if not Employee.objects.filter(
+        employee_id=employee_id
+    ).exists():
+        raise ValueError("Employee does not exist")
+    if not Customer.objects.filter(
+        customer_id=customer_id
+    ).exists():
+        raise ValueError("Customer does not exist")
+    if table_id is not None:
+        table = RestaurantTable.objects.select_for_update().get(
+            table_id=table_id
+        )
+        if table.status != "Occupied":
+            raise ValueError(
+                "Customer must be seated before ordering"
+            )
+        if not Seats.objects.filter(
+            table_id=table_id,
+            customer_id=customer_id
+        ).exists():
+            raise ValueError(
+                "Customer is not seated at this table"
+            )
+    order = Order.objects.create(
+        customer_id=customer_id,
+        employee_id=employee_id,
+        table_id=table_id,
+        order_status="Pending",
+        order_date_time=timezone.now()
+    )
+    for line_number, item in enumerate(items, start=1):
+        quantity = int(item["quantity"])
+        if quantity <= 0:
+            raise ValueError(
+                "Item quantity must be positive"
+            )
+        menu_item = MenuItem.objects.get(
+            menu_item_id=item["menu_item_id"],
+            availability=True
+        )
+        OrderItem.objects.create(
+            order_id=order.order_id,
+            line_number=line_number,
+            menu_item=menu_item,
+            quantity=quantity,
+            special_instructions=item.get(
+                "special_instructions", ""
+            )
+        )
+    return order.order_id
+
+@transaction.atomic
+def update_order_items(order_id, items):
+    if not items:
+        raise ValueError(
+            "An order must contain at least one item"
+        )
+    order = Order.objects.select_for_update().get(
+        order_id=order_id
+    )
+    if order.order_status != "Pending":
+        raise ValueError(
+            "Only pending orders can be modified"
+        )
+    OrderItem.objects.filter(
+        order_id=order_id
+    ).delete()
+    for line_number, item in enumerate(items, start=1):
+        quantity = int(item["quantity"])
+        if quantity <= 0:
+            raise ValueError(
+                "Item quantity must be positive"
+            )
+        menu_item = MenuItem.objects.get(
+            menu_item_id=item["menu_item_id"],
+            availability=True
+        )
+        OrderItem.objects.create(
+            order_id=order_id,
+            line_number=line_number,
+            menu_item=menu_item,
+            quantity=quantity,
+            special_instructions=item.get(
+                "special_instructions", ""
+            )
+        )
+    return order_id
+
+def add_order_item(
+    order_id,
+    menu_item_id,
+    quantity,
+    special_instructions=""
+):
+    return call_procedure(
+        "AddOrderItem",
+        [
+            order_id,
+            menu_item_id,
+            quantity,
+            special_instructions
+        ]
+    )
+
+def get_incoming_orders():
+    return call_procedure(
+        "GetIncomingOrders"
+    )
+
+def start_order(order_id):
+    return call_procedure(
+        "DeductInventory",
+        [order_id]
+    )
+
+@transaction.atomic
+def update_order_status(order_id, new_status):
+    order = Order.objects.select_for_update().get(
+        order_id=order_id
+    )
+    allowed_transitions = {
+        "Pending": ["Cancelled"],
+        "In Progress": ["Ready"],
+        "Ready": ["Completed", "In Progress"],
+        "Completed": [],
+        "Cancelled": [],
+    }
+    if new_status == order.order_status:
+        return order.order_status
+    if new_status not in allowed_transitions.get(
+        order.order_status, []
+    ):
+        raise ValueError(
+            f"Cannot change status from "
+            f"{order.order_status} to {new_status}"
+        )
+    order.order_status = new_status
+    order.save(
+        update_fields=["order_status"]
+    )
+    return new_status
+
+def cancel_order(order_id):
+    return update_order_status(
+        order_id,
+        "Cancelled"
+    )
+
+# INGREDIENT SERVICES
+def get_ingredients():
+    return list(
+        Ingredient.objects.all()
+        .order_by("name")
+        .values()
+    )
+
+@transaction.atomic
+def create_ingredient(
+    name,
+    unit_of_measure,
+    quantity_on_hand,
+    reorder_threshold,
+    employee_id
+):
+    quantity_on_hand = Decimal(
+        str(quantity_on_hand)
+    )
+    reorder_threshold = Decimal(
+        str(reorder_threshold)
+    )
+    if quantity_on_hand < 0 or reorder_threshold < 0:
+        raise ValueError(
+            "Inventory quantities cannot be negative"
+        )
+    if not Management.objects.filter(
+        employee_id=employee_id
+    ).exists():
+        raise ValueError(
+            "Only management can create ingredients"
+        )
+    ingredient = Ingredient.objects.create(
+        name=name,
+        unit_of_measure=unit_of_measure
+    )
+    InventoryEntry.objects.create(
+        ingredient=ingredient,
+        quantity_on_hand=quantity_on_hand,
+        reorder_threshold=reorder_threshold,
+        employee_id=employee_id
+    )
+    return ingredient.ingredient_id
+
+# INVENTORY SERVICES
+def get_inventory():
+    return call_procedure(
+        "GetInventory"
+    )
+
+def get_low_stock():
+    return call_procedure(
+        "GetLowStockIngredients"
+    )
+
+def restock_ingredient(ingredient_id, quantity):
+    return call_procedure(
+        "RestockIngredient",
+        [
+            ingredient_id,
+            quantity
+        ]
+    )
+
+@transaction.atomic
+def update_inventory(
+    inventory_id,
+    quantity_on_hand,
+    reorder_threshold,
+    employee_id
+):
+    quantity_on_hand = Decimal(
+        str(quantity_on_hand)
+    )
+    reorder_threshold = Decimal(
+        str(reorder_threshold)
+    )
+    if quantity_on_hand < 0:
+        raise ValueError(
+            "Stock quantity cannot be negative"
+        )
+    if reorder_threshold < 0:
+        raise ValueError(
+            "Reorder threshold cannot be negative"
+        )
+    if not Management.objects.filter(
+        employee_id=employee_id
+    ).exists():
+        raise ValueError(
+            "Only management can update inventory"
+        )
+    inventory = InventoryEntry.objects.select_for_update().get(
+        inventory_id=inventory_id
+    )
+    inventory.quantity_on_hand = quantity_on_hand
+    inventory.reorder_threshold = reorder_threshold
+    inventory.employee_id = employee_id
+    inventory.save()
+    return inventory.inventory_id
+
+def get_out_of_stock():
+    return list(
+        InventoryEntry.objects.filter(
+            quantity_on_hand=0
+        ).values(
+            "inventory_id",
+            "ingredient_id",
+            "ingredient__name",
+            "quantity_on_hand"
+        )
+    )
+
+# SUPPLIER SERVICES
+def get_suppliers():
+    return list(
+        Supplier.objects.all()
+        .order_by("name")
+        .values()
+    )
+
+@transaction.atomic
+def create_supplier(
+    name,
+    phone,
+    email,
+    addresses
+):
+    if not addresses:
+        raise ValueError(
+            "Supplier must have at least one address"
+        )
+    supplier = Supplier.objects.create(
+        name=name,
+        phone=phone,
+        email=email
+    )
+    for address in set(addresses):
+        SupplierAddress.objects.create(
+            supplier=supplier,
+            address=address
+        )
+    return supplier.supplier_id
+
+def update_supplier(
+    supplier_id,
+    name,
+    phone,
+    email
+):
+    return Supplier.objects.filter(
+        supplier_id=supplier_id
+    ).update(
+        name=name,
+        phone=phone,
+        email=email
+    )
+
+def get_supplier_addresses(supplier_id):
+    return list(
+        SupplierAddress.objects.filter(
+            supplier_id=supplier_id
+        ).values()
+    )
+
+def add_supplier_ingredient(
+    supplier_id,
+    ingredient_id
+):
+    Supplies.objects.get_or_create(
+        supplier_id=supplier_id,
+        ingredient_id=ingredient_id
+    )
+
+def get_supplier_ingredients(supplier_id):
+    return call_procedure(
+        "GetSupplierIngredients",
+        [supplier_id]
+    )
+
+# DASHBOARD AND REPORTING SERVICES
+def get_dashboard_statistics():
+    result = call_procedure(
+        "GetDashboardStatistics"
+    )
+    return result[0] if result else {}
+
+def get_daily_sales(date=None):
+    if date is None:
+        date = timezone.localdate()
+    result = call_procedure(
+        "GetDailySales",
+        [date]
+    )
+    return result[0] if result else {}
+
+def get_dashboard():
+    return {
+        "statistics": get_dashboard_statistics(),
+        "incoming_orders": get_incoming_orders(),
+        "low_stock": get_low_stock(),
+        "available_tables": get_available_tables(),
+    }

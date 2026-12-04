@@ -709,6 +709,8 @@ def add_supplier_ingredient(
     supplier_id,
     ingredient_id
 ):
+    Supplier.objects.get(supplier_id=supplier_id)
+    Ingredient.objects.get(ingredient_id=ingredient_id)
     Supplies.objects.get_or_create(
         supplier_id=supplier_id,
         ingredient_id=ingredient_id

@@ -1,0 +1,273 @@
+import json
+from unittest.mock import patch, Mock
+from django.test import SimpleTestCase, RequestFactory
+from django.urls import resolve, reverse
+from . import views
+from .decorators import role_required
+
+#url tests
+class URLTests(SimpleTestCase):
+    def test_health_url(self):
+        url = reverse("restaurant:health_check")
+        self.assertEqual(url, "/api/health/")
+        self.assertEqual(
+            resolve(url).func,
+            views.health_check
+        )
+
+    def test_menu_url(self):
+        self.assertEqual(
+            reverse("restaurant:menu"),
+            "/api/menu/"
+        )
+
+    def test_orders_url(self):
+        self.assertEqual(
+            reverse("restaurant:orders"),
+            "/api/orders/"
+        )
+
+    def test_inventory_url(self):
+        self.assertEqual(
+            reverse("restaurant:inventory"),
+            "/api/inventory/"
+        )
+
+    def test_order_detail_url(self):
+        self.assertEqual(
+            reverse(
+                "restaurant:order_detail",
+                args=[1]
+            ),
+            "/api/orders/1/"
+        )
+
+    def test_login_url(self):
+        self.assertEqual(
+            reverse("restaurant:login"),
+            "/api/auth/login/"
+        )
+
+    def test_dashboard_url(self):
+        self.assertEqual(
+            reverse("restaurant:dashboard"),
+            "/api/dashboard/"
+        )
+
+#tests for json responses
+class ResponseTests(SimpleTestCase):
+    def test_success_response(self):
+        response = views.success_response(
+            data={"name": "Test"},
+            message="Success"
+        )
+        content = json.loads(response.content)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(content["success"])
+        self.assertEqual(content["data"]["name"], "Test")
+
+    def test_error_response(self):
+        response = views.error_response(
+            "Invalid request",
+            400
+        )
+        content = json.loads(response.content)
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(content["success"])
+        self.assertEqual(
+            content["error"],
+            "Invalid request"
+        )
+
+    def test_created_response(self):
+        response = views.success_response(
+            data={"id": 1},
+            status=201
+        )
+        self.assertEqual(response.status_code, 201)
+
+#remaining tests for request validation authentication and permissions
+
+class RequestValidationTests(SimpleTestCase):
+    def setUp(self):
+        self.factory = RequestFactory()
+
+    def test_valid_json(self):
+        request = self.factory.post(
+            "/api/menu/",
+            data=json.dumps({
+                "name": "Burger",
+                "price": 12.99
+            }),
+            content_type="application/json"
+        )
+        data = views.get_request_data(request)
+        self.assertEqual(data["name"], "Burger")
+
+    def test_invalid_json(self):
+        request = self.factory.post(
+            "/api/menu/",
+            data="invalid json",
+            content_type="application/json"
+        )
+        with self.assertRaises(ValueError):
+            views.get_request_data(request)
+
+    def test_json_array_rejected(self):
+        request = self.factory.post(
+            "/api/menu/",
+            data=json.dumps([1, 2, 3]),
+            content_type="application/json"
+        )
+        with self.assertRaises(ValueError):
+            views.get_request_data(request)
+
+#AUTHENTICATION AND PERMISSION TESTS
+class PermissionTests(SimpleTestCase):
+    def setUp(self):
+        self.factory = RequestFactory()
+
+    def test_unauthenticated_employee(self):
+        request = self.factory.get("/api/menu/")
+        request.session = {}
+        response = views.menu_view(request)
+        self.assertEqual(response.status_code, 401)
+
+    @patch("restaurant.decorators.get_employee_role")
+    @patch("restaurant.decorators.Employee.objects.get")
+    def test_management_permission(
+        self,
+        mock_employee,
+        mock_role
+    ):
+        mock_employee.return_value = Mock()
+        mock_role.return_value = "Management"
+        request = self.factory.get("/api/dashboard/")
+        request.session = {"employee_id": 1}
+
+        @role_required("Management")
+        def protected_view(request):
+            return views.success_response()
+        response = protected_view(request)
+        self.assertEqual(response.status_code, 200)
+
+    @patch("restaurant.decorators.get_employee_role")
+    @patch("restaurant.decorators.Employee.objects.get")
+    def test_foh_cannot_access_management(
+        self,
+        mock_employee,
+        mock_role
+    ):
+        mock_employee.return_value = Mock()
+        mock_role.return_value = "FOH"
+        request = self.factory.get("/api/dashboard/")
+        request.session = {"employee_id": 1}
+        @role_required("Management")
+        def protected_view(request):
+            return views.success_response()
+        response = protected_view(request)
+        self.assertEqual(response.status_code, 403)
+
+    @patch("restaurant.decorators.get_employee_role")
+    @patch("restaurant.decorators.Employee.objects.get")
+    def test_boh_cannot_access_foh(
+        self,
+        mock_employee,
+        mock_role
+    ):
+        mock_employee.return_value = Mock()
+        mock_role.return_value = "BOH"
+        request = self.factory.get("/api/customers/")
+        request.session = {"employee_id": 2}
+        @role_required("FOH")
+        def protected_view(request):
+            return views.success_response()
+        response = protected_view(request)
+        self.assertEqual(response.status_code, 403)
+
+#api tests for menu
+class MenuTests(SimpleTestCase):
+    def setUp(self):
+        self.factory = RequestFactory()
+    @patch("restaurant.views.services.get_menu")
+    @patch("restaurant.decorators.get_employee_role")
+    @patch("restaurant.decorators.Employee.objects.get")
+    def test_get_menu(
+        self,
+        mock_employee,
+        mock_role,
+        mock_menu
+    ):
+        mock_employee.return_value = Mock()
+        mock_role.return_value = "FOH"
+        mock_menu.return_value = [
+            {
+                "menu_item_id": 1,
+                "name": "Burger",
+                "price": "12.99",
+                "availability": True
+            }
+        ]
+        request = self.factory.get("/api/menu/")
+        request.session = {"employee_id": 1}
+        response = views.menu_view(request)
+        content = json.loads(response.content)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            content["data"][0]["name"],
+            "Burger"
+        )
+
+#restauant table api tests
+class TableTests(SimpleTestCase):
+    def setUp(self):
+        self.factory = RequestFactory()
+
+    @patch("restaurant.views.services.get_tables")
+    @patch("restaurant.decorators.get_employee_role")
+    @patch("restaurant.decorators.Employee.objects.get")
+    def test_get_tables(
+        self,
+        mock_employee,
+        mock_role,
+        mock_tables
+    ):
+        mock_employee.return_value = Mock()
+        mock_role.return_value = "FOH"
+        mock_tables.return_value = [
+            {
+                "table_id": 1,
+                "capacity": 4,
+                "status": "Available"
+            }
+        ]
+        request = self.factory.get("/api/tables/")
+        request.session = {"employee_id": 1}
+        response = views.tables_view(request)
+        content = json.loads(response.content)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            content["data"][0]["status"],
+            "Available"
+        )
+
+#check health
+class HealthCheckTests(SimpleTestCase):
+    def setUp(self):
+        self.factory = RequestFactory()
+
+    @patch("django.db.connection.ensure_connection")
+    def test_health_check(self, mock_connection):
+        request = self.factory.get("/api/health/")
+        response = views.health_check(request)
+        content = json.loads(response.content)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            content["data"]["backend"],
+            "Running"
+        )
+        self.assertEqual(
+            content["data"]["database"],
+            "Connected"
+        )
+        mock_connection.assert_called_once()

@@ -1,6 +1,7 @@
 USE restaurant_db;
 START TRANSACTION;
---1) EMPLOYEES
+
+-- 1)EMPLOYEES
 INSERT INTO employee
     (Employee_ID, First, Last, Email, Phone)
 VALUES
@@ -11,25 +12,26 @@ VALUES
     (5, 'Olivia', 'Martin', 'olivia@example.com', '4035550105'),
     (6, 'Michael', 'Taylor', 'michael@example.com', '4035550106');
 
---2)foh
+-- 2)foh
 INSERT INTO foh (Employee_ID)
 VALUES
     (1),
     (2);
 
---3)boh
+-- 3)boh
 INSERT INTO boh (Employee_ID)
 VALUES
     (3),
     (4);
 
---4)MANAGEMENT
+-- 4)MANAGEMENT
 INSERT INTO management (Employee_ID)
 VALUES
     (5),
     (6);
 
 -- 5.customer data
+
 INSERT INTO customer
     (Customer_ID, First, Last)
 VALUES
@@ -45,6 +47,7 @@ VALUES
     (10, 'Takeout', 'Customer');
 
 -- 6)tables in the restaurant
+
 INSERT INTO restaurant_table
     (Table_ID, Capacity, Status)
 VALUES
@@ -58,6 +61,7 @@ VALUES
     (8, 8, 'Available');
 
 -- 7)INGREDIENTS
+
 INSERT INTO ingredient
     (Ingredient_ID, Name, Unit_Of_Measure)
 VALUES
@@ -83,17 +87,13 @@ VALUES
     (20, 'Ice Cream', 'grams');
 
 -- 8)MENU ITEMS
+
 INSERT INTO menu_item
     (Menu_Item_ID, Name, Description,
      Price, Availability, Employee_ID)
 VALUES
-    (1, 'Classic Burger',
-     'Beef burger with lettuce and tomato',
-     14.99, TRUE, 5),
-
-    (2, 'Cheeseburger',
-     'Classic burger with cheese',
-     16.49, TRUE, 5),
+    (1, 'Classic Burger', 'Beef burger with lettuce and tomato', 14.99, TRUE, 5),
+    (2, 'Cheeseburger', 'Classic burger with cheese', 16.49, TRUE, 5),
     (3, 'Chicken Sandwich', 'Grilled chicken sandwich', 13.99, TRUE, 5),
     (4, 'French Fries', 'Crispy golden fries', 5.99, TRUE, 5),
     (5, 'Tomato Pasta', 'Pasta served with tomato sauce', 17.99, TRUE, 5),
@@ -105,54 +105,56 @@ VALUES
     (11, 'Cola', 'Carbonated soft drink', 3.49, TRUE, 6),
     (12, 'Chocolate Sundae', 'Ice cream with chocolate topping', 7.99, TRUE, 6);
 
---9)REQUIRES (MENU ITEM RECIPES)
+-- 9)REQUIRES (MENU ITEM RECIPES)
+
 INSERT INTO requires
     (Menu_Item_ID, Ingredient_ID, Quantity_Required)
 VALUES
-    --classic burger
+
+    -- classic burger
     (1, 1, 1),
     (1, 2, 1),
     (1, 3, 30),
     (1, 4, 40),
     (1, 8, 10),
-    --cheeseburger
+    -- cheeseburger
     (2, 1, 1),
     (2, 2, 1),
     (2, 3, 30),
     (2, 4, 40),
     (2, 5, 25),
     (2, 8, 10),
-    --chicken sandwich
+    -- chicken sandwich
     (3, 6, 150),
     (3, 18, 2),
     (3, 3, 30),
     (3, 4, 40),
     (3, 8, 10),
-    --french fries
+    -- french fries
     (4, 7, 200),
     (4, 8, 30),
-    --tomato pasta
+    -- tomato pasta
     (5, 9, 200),
     (5, 10, 150),
     (5, 5, 30),
-    --margherita izza
+    -- margherita izza
     (6, 11, 1),
     (6, 10, 100),
     (6, 5, 120),
-    --garden salad
+    -- garden salad
     (7, 3, 100),
     (7, 4, 80),
     (7, 17, 30),
-    --coffee
+    -- coffee
     (8, 12, 18),
-    --Latte
+    -- Latte
     (9, 12, 18),
     (9, 13, 200),
-    --orange juice
+    -- orange juice
     (10, 14, 250),
     -- Cola
     (11, 15, 355),
-    --Chocolate sundae
+    -- Chocolate sundae
     (12, 19, 40),
     (12, 20, 150);
 
@@ -182,7 +184,7 @@ VALUES
     (19, 0, 500, 19, 6),
     (20, 5000, 1000, 20, 6);
 
---11)SUPPLIERS
+-- 11)SUPPLIERS
 INSERT INTO supplier
     (Supplier_ID, Name, Phone, Email)
 VALUES
@@ -192,7 +194,7 @@ VALUES
     (4, 'Golden Bakery Supply', '4035550204', 'sales@bakery.example'),
     (5, 'Alberta Dairy Supply', '4035550205', 'sales@dairy.example');
 
---12) SUPPLIER ADDRESSES
+-- 12) SUPPLIER ADDRESSES
 INSERT INTO supplier_address
     (Supplier_ID, Address)
 VALUES
@@ -203,7 +205,7 @@ VALUES
     (4, '500 Sample Road NW, Calgary, AB'),
     (5, '600 Sample Boulevard SW, Calgary, AB');
 
---13)SUPPLIES
+-- 13)SUPPLIES
 INSERT INTO supplies
     (Supplier_ID, Ingredient_ID)
 VALUES
@@ -228,7 +230,7 @@ VALUES
     (5, 13),
     (5, 20);
 
---14)SEATS
+-- 14)SEATS
 INSERT INTO seats
     (Employee_ID, Customer_ID, Table_ID)
 VALUES
@@ -242,7 +244,7 @@ UPDATE restaurant_table
 SET Status = 'Occupied'
 WHERE Table_ID IN (1, 3, 5);
 
---15)ORDERS
+-- 15)ORDERS
 INSERT INTO `order`
     (Order_ID, Order_Date_Time, Order_Status,
      Table_ID, Customer_ID, Employee_ID,
@@ -254,7 +256,7 @@ VALUES
     (4, NOW(), 'Pending', NULL, 6, 1, NULL),
     (5, NOW(), 'Pending', NULL, 7, 2, NULL);
 
---16)ORDER ITEMS
+-- 16)ORDER ITEMS
 INSERT INTO order_item
     (Line_Number, Order_ID, Menu_Item_ID,
      Quantity, Special_Instructions)

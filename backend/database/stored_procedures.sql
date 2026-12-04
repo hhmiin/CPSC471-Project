@@ -1,7 +1,7 @@
 USE restaurant_db;
 DELIMITER $$
 
--- 1. CREATE ORDER
+-- 1) create order
 DROP PROCEDURE IF EXISTS CreateOrder$$
 CREATE PROCEDURE CreateOrder(
     IN p_customer_id INT,
@@ -26,7 +26,7 @@ BEGIN
     SELECT LAST_INSERT_ID() AS Order_ID;
 END$$
 
--- 2. ADD ORDER ITEM
+-- 2) ADD ORDER ITEM
 DROP PROCEDURE IF EXISTS AddOrderItem$$
 CREATE PROCEDURE AddOrderItem(
     IN p_order_id INT,
@@ -87,7 +87,7 @@ BEGIN
     COMMIT;
 END$$
 
--- 3. UPDATE ORDER STATUS
+-- 3) update order status
 DROP PROCEDURE IF EXISTS UpdateOrderStatus$$
 CREATE PROCEDURE UpdateOrderStatus(
     IN p_order_id INT,
@@ -109,7 +109,7 @@ BEGIN
     WHERE Order_ID = p_order_id;
 END$$
 
--- 4. GET ORDER DETAILS
+-- 4) get order details
 DROP PROCEDURE IF EXISTS GetOrderDetails$$
 CREATE PROCEDURE GetOrderDetails(
     IN p_order_id INT
@@ -137,7 +137,7 @@ BEGIN
     WHERE o.Order_ID = p_order_id;
 END$$
 
--- 5. CALCULATE ORDER TOTAL
+-- 5) calculate the total of an order
 DROP PROCEDURE IF EXISTS CalculateOrderTotal$$
 CREATE PROCEDURE CalculateOrderTotal(
     IN p_order_id INT
@@ -154,7 +154,7 @@ BEGIN
     WHERE oi.Order_ID = p_order_id;
 END$$
 
--- 6. ASSIGN TABLE
+-- 6)ASSIGN TABLE
 DROP PROCEDURE IF EXISTS AssignTable$$
 CREATE PROCEDURE AssignTable(
     IN p_employee_id INT,
@@ -219,7 +219,7 @@ BEGIN
     COMMIT;
 END$$
 
--- 7. UNASSIGN TABLE
+-- 7) unassign table
 DROP PROCEDURE IF EXISTS UnassignTable$$
 CREATE PROCEDURE UnassignTable(
     IN p_table_id INT
@@ -262,7 +262,7 @@ BEGIN
     COMMIT;
 END$$
 
--- 8. GET AVAILABLE TABLES
+-- 9. get available tables
 DROP PROCEDURE IF EXISTS GetAvailableTables$$
 CREATE PROCEDURE GetAvailableTables()
 BEGIN
@@ -275,7 +275,7 @@ BEGIN
     ORDER BY Table_ID;
 END$$
 
--- 9. GET INCOMING ORDERS
+-- 9. get incoming orders
 DROP PROCEDURE IF EXISTS GetIncomingOrders$$
 CREATE PROCEDURE GetIncomingOrders()
 BEGIN
@@ -301,7 +301,7 @@ BEGIN
     ORDER BY o.Order_Date_Time, oi.Line_Number;
 END$$
 
--- 10. RESTOCK INGREDIENT
+-- 10 get order history
 DROP PROCEDURE IF EXISTS RestockIngredient$$
 CREATE PROCEDURE RestockIngredient(
     IN p_ingredient_id INT,
@@ -323,7 +323,7 @@ BEGIN
     END IF;
 END$$
 
--- 11. GET LOW STOCK INGREDIENTS
+-- 11) get low stock ingredients
 DROP PROCEDURE IF EXISTS GetLowStockIngredients$$
 CREATE PROCEDURE GetLowStockIngredients()
 BEGIN
@@ -342,7 +342,7 @@ BEGIN
         inv.Quantity_On_Hand - inv.Reorder_Threshold;
 END$$
 
--- 12. GET FULL INVENTORY
+-- 12)get full inventory
 DROP PROCEDURE IF EXISTS GetInventory$$
 CREATE PROCEDURE GetInventory()
 BEGIN
@@ -367,7 +367,7 @@ BEGIN
     ORDER BY i.Name;
 END$$
 
--- 13. DEDUCT INVENTORY AND START ORDER
+-- 13)deduct inventory for an order
 DROP PROCEDURE IF EXISTS DeductInventory$$
 CREATE PROCEDURE DeductInventory(
     IN p_order_id INT
@@ -461,7 +461,7 @@ BEGIN
     COMMIT;
 END$$
 
--- 14. GET SUPPLIER INGREDIENTS
+-- 14)get supplier ingredients
 DROP PROCEDURE IF EXISTS GetSupplierIngredients$$
 CREATE PROCEDURE GetSupplierIngredients(
     IN p_supplier_id INT
@@ -483,7 +483,7 @@ BEGIN
     WHERE s.Supplier_ID = p_supplier_id;
 END$$
 
--- 15. GET DAILY SALES
+-- 15) get daily sales
 DROP PROCEDURE IF EXISTS GetDailySales$$
 CREATE PROCEDURE GetDailySales(
     IN p_date DATE
@@ -508,7 +508,7 @@ BEGIN
       AND o.Order_Status = 'Completed';
 END$$
 
--- 16. GET DASHBOARD STATISTICS
+-- 16)GET DASHBOARD STATISTICS
 DROP PROCEDURE IF EXISTS GetDashboardStatistics$$
 CREATE PROCEDURE GetDashboardStatistics()
 BEGIN
@@ -557,6 +557,5 @@ BEGIN
               AND o.Order_Date_Time < CURDATE() + INTERVAL 1 DAY
         ) AS Sales_Today;
 END$$
-
 
 DELIMITER ;

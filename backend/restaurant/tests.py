@@ -306,3 +306,85 @@ class IngredientSupplierURLTests(SimpleTestCase):
             resolve(url).func,
             views.supplier_ingredient_detail
         )
+
+#ingredient api tests
+class IngredientTests(SimpleTestCase):
+    def setUp(self):
+        self.factory = RequestFactory()
+
+    @patch("restaurant.views.services.get_ingredient")
+    @patch("restaurant.decorators.get_employee_role")
+    @patch("restaurant.decorators.Employee.objects.get")
+    def test_boh_can_view_ingredient(
+        self,
+        mock_employee,
+        mock_role,
+        mock_ingredient
+    ):
+        mock_employee.return_value = Mock()
+        mock_role.return_value = "BOH"
+        mock_ingredient.return_value = Mock(
+            ingredient_id=1,
+            unit_of_measure="kg",
+        )
+        mock_ingredient.return_value.name = "Cheese"
+        request = self.factory.get("/api/ingredients/1/")
+        request.session = {"employee_id": 2}
+        response = views.ingredient_detail(request, 1)
+        content = json.loads(response.content)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            content["data"]["name"],
+            "Cheese"
+        )
+
+    @patch("restaurant.decorators.get_employee_role")
+    @patch("restaurant.decorators.Employee.objects.get")
+    def test_boh_cannot_delete_ingredient(
+        self,
+        mock_employee,
+        mock_role
+    ):
+        mock_employee.return_value = Mock()
+        mock_role.return_value = "BOH"
+        request = self.factory.delete("/api/ingredients/1/")
+        request.session = {"employee_id": 2}
+        response = views.ingredient_detail(request, 1)
+        self.assertEqual(response.status_code, 403)
+
+    @patch("restaurant.views.services.delete_ingredient")
+    @patch("restaurant.decorators.get_employee_role")
+    @patch("restaurant.decorators.Employee.objects.get")
+    def test_delete_ingredient_used_in_recipe(
+        self,
+        mock_employee,
+        mock_role,
+        mock_delete
+    ):
+        mock_employee.return_value = Mock()
+        mock_role.return_value = "Management"
+        mock_delete.side_effect = ValueError(
+            "Ingredient is used in a recipe"
+        )
+        request = self.factory.delete("/api/ingredients/1/")
+        request.session = {"employee_id": 1}
+        response = views.ingredient_detail(request, 1)
+        self.assertEqual(response.status_code, 400)
+
+    @patch("restaurant.views.services.delete_ingredient")
+    @patch("restaurant.decorators.get_employee_role")
+    @patch("restaurant.decorators.Employee.objects.get")
+    def test_delete_missing_ingredient(
+        self,
+        mock_employee,
+        mock_role,
+        mock_delete
+    ):
+        mock_employee.return_value = Mock()
+        mock_role.return_value = "Management"
+        mock_delete.return_value = 0
+        request = self.factory.delete("/api/ingredients/99/")
+        request.session = {"employee_id": 1}
+        response = views.ingredient_detail(request, 99)
+        self.assertEqual(response.status_code, 404)
+        

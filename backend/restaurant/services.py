@@ -720,6 +720,77 @@ def get_supplier_ingredients(supplier_id):
         [supplier_id]
     )
 
+def get_supplier(supplier_id):
+    supplier =  Supplier.objects.get(
+        supplier_id=supplier_id
+    )
+    return{
+        "supplier_id": supplier.supplier_id,
+        "name": supplier.name,
+        "phone": supplier.phone,
+        "email": supplier.email,
+        "addresses": [
+            a["address"]
+            for a in SupplierAddress.objects.filter(
+                supplier_id=supplier_id
+            ).values("address")
+        ],
+        "ingredients": list(
+            Supplies.objects.filter(
+                supplier_id=supplier_id
+            ).values(
+                "ingredient_id",
+                "ingredient__name"
+            )
+        ),
+    }
+
+@transaction.atomic
+def delete_supplier(supplier_id):
+    SupplierAddress.objects.filter(
+        supplier_id=supplier_id
+    ).delete()
+    Supplies.objects.filter(
+        supplier_id=supplier_id
+    ).delete()
+    deleted, _ = Supplier.objects.filter(
+        supplier_id=supplier_id
+    ).delete()
+    return deleted
+
+def add_supplier_address(supplier_id, address):
+    Supplier.objects.get(supplier_id=supplier_id)
+    address = address.strip()
+    if not address:
+        raise ValueError("Address cannot be empty")
+    _, created = SupplierAddress.objects.get_or_create(
+        supplier_id=supplier_id,
+        address=address
+    )
+    if not created:
+        raise ValueError("Address already exists for this supplier")
+
+@transaction.atomic 
+def remove_supplier_address(supplier_id, address):
+    addresses = SupplierAddress.objects.select_for_update().filter(
+        supplier_id=supplier_id,
+    )
+    if not addresses.filter(address=address).exists():
+        return 0
+    if addresses.count() <= 1:
+        raise ValueError("Supplier must have at least one address")
+    deleted, _ = addresses.filter(
+        address=address
+    ).delete()
+    return deleted
+
+def remove_supplier_ingredient(supplier_id, ingredient_id):
+    deleted, _ = Supplies.objects.filter(
+        supplier_id=supplier_id,
+        ingredient_id=ingredient_id
+    ).delete()
+    return deleted 
+
 # DASHBOARD AND REPORTING SERVICES
 def get_dashboard_statistics():
     result = call_procedure(

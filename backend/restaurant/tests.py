@@ -271,3 +271,38 @@ class HealthCheckTests(SimpleTestCase):
             "Connected"
         )
         mock_connection.assert_called_once()
+
+#ingredient and supplier url tests
+class IngredientSupplierURLTests(SimpleTestCase):
+    def test_ingredient_detail_url(self):
+        url = reverse(
+            "restaurant:ingredient_detail",
+            args=[1]
+        )
+        self.assertEqual(url, "/api/ingredients/1/")
+        self.assertEqual(
+            resolve(url).func,
+            views.ingredient_detail
+        )
+
+    def test_ingredient_suppliers_url(self):
+        url = reverse(
+            "restaurant:ingredient_suppliers",
+            args=[1]
+        )
+        self.assertEqual(url, "/api/ingredients/1/suppliers/")
+        self.assertEqual(
+            resolve(url).func,
+            views.ingredient_suppliers_view
+        )
+
+    def test_supplier_ingredient_detail_url(self):
+        url = reverse(
+            "restaurant:supplier_ingredient_detail",
+            args=[2, 1]
+        )
+        self.assertEqual(url, "/api/suppliers/2/ingredients/1/")
+        self.assertEqual(
+            resolve(url).func,
+            views.supplier_ingredient_detail
+        )

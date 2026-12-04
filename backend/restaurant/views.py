@@ -698,9 +698,29 @@ def supplier_detail(request, supplier_id):
     )
 
 @api_errors
-@require_http_methods(["GET"])
+@require_http_methods(["GET", "POST", "DELETE"])
 @management_required
 def supplier_addresses_view(request, supplier_id):
+    if request.method == "GET":
+        return success_response(
+            services.get_supplier_addresses(supplier_id)
+        )
+    data = get_request_data(request)
+    if request.method == "POST":
+        services.add_supplier_address(
+            supplier_id=supplier_id,
+            address=data["address"]
+        )
+        return success_response(
+            message="Supplier address added successfully",
+            status=201
+        )
+    require_updated(
+        services.remove_supplier_address(
+            supplier_id=supplier_id,
+            address=data["address"]
+        )
+    )
     return success_response(
         services.get_supplier_addresses(supplier_id)
     )

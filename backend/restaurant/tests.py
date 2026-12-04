@@ -388,3 +388,95 @@ class IngredientTests(SimpleTestCase):
         response = views.ingredient_detail(request, 99)
         self.assertEqual(response.status_code, 404)
         
+#supplier api tests
+class SupplierTests(SimpleTestCase):
+    def setUp(self):
+        self.factory = RequestFactory()
+
+    @patch("restaurant.views.services.get_supplier")
+    @patch("restaurant.decorators.get_employee_role")
+    @patch("restaurant.decorators.Employee.objects.get")
+    def test_management_can_view_supplier(
+        self,
+        mock_employee,
+        mock_role,
+        mock_supplier
+    ):
+        mock_employee.return_value = Mock()
+        mock_role.return_value = "Management"
+        mock_supplier.return_value = {
+            "supplier_id":1,
+            "name": "Prarie Food Supply",
+            "addresses": ["1 A st"],
+            "ingredients": []
+        }
+        request = self.factory.get("/api/suppliers/1/")
+        request.session = {"employee_id": 1}
+        response = views.supplier_detail(request, 1)
+        content = json.loads(response.content)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            content["data"]["name"],
+            "Prarie Food Supply"
+        )
+
+    @patch("restaurant.views.services.add_supplier_address")
+    @patch("restaurant.decorators.get_employee_role")
+    @patch("restaurant.decorators.Employee.objects.get")
+    def test_add_supplier_address(
+        self,
+        mock_employee,
+        mock_role,
+        mock_add
+    ):
+        mock_employee.return_value = Mock()
+        mock_role.return_value = "Management"
+        request = self.factory.post(
+            "/api/suppliers/1/addresses/",
+            data=json.dumps({"address": "3 C St"}),
+            content_type="application/json"
+        )
+        request.session = {"employee_id": 1}
+        response = views.supplier_addresses_view(request, 1)
+        self.assertEqual(response.status_code, 201)
+        mock_add.assert_called_once_with(
+            supplier_id=1,
+            address="3 C St"
+        )
+
+    @patch("restaurant.views.services.remove_supplier_address")
+    @patch("restaurant.decorators.get_employee_role")
+    @patch("restaurant.decorators.Employee.objects.get")
+    def test_cannot_remove_last_address(
+        self,
+        mock_employee,
+        mock_role,
+        mock_remove
+    ):
+        mock_employee.return_value = Mock()
+        mock_role.return_value = "Management"
+        mock_remove.side_effect = ValueError(
+            "supplier must have at leat one address"
+    )
+        request = self.factory.delete(
+            "/api/suppliers/1/addresses/",
+            data=json.dumps({"address": "1 A St"}),
+            content_type="application/json"
+        )
+        request.session = {"employee_id": 1}
+        response = views.supplier_addresses_view(request, 1)
+        self.assertEqual(response.status_code, 400)
+
+    @patch("restaurant.decorators.get_employee_role")
+    @patch("restaurant.decorators.Employee.objects.get")
+    def test_foh_cannot_delete_supplier(
+        self,
+        mock_employee,
+        mock_role
+    ):
+        mock_employee.return_value = Mock()
+        mock_role.return_value = "FOH"
+        request = self.factory.delete("/api/suppliers/1/")
+        request.session = {"employee_id": 3}
+        response = views.supplier_detail(request, 1)
+        self.assertEqual(response.status_code, 403)

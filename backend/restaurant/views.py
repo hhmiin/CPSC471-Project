@@ -743,6 +743,24 @@ def supplier_ingredients_view(request, supplier_id):
         status=201
     )
 
+@api_errors
+@require_http_methods(["DELETE"])
+@management_required
+def supplier_ingredient_detail(
+    request, 
+    supplier_id, 
+    ingredient_id
+):
+    require_updated(
+        services.remove_supplier_ingredient(
+            supplier_id=supplier_id,
+            ingredient_id=ingredient_id
+        )
+    )
+    return success_response(
+        message="Supplier ingredient unlinked successfully"
+    )
+
 #DASHBOARD AND REPORTING ENDPOINTS
 @api_errors
 @require_http_methods(["GET"])

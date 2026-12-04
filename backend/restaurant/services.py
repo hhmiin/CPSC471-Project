@@ -527,6 +527,64 @@ def create_ingredient(
     )
     return ingredient.ingredient_id
 
+def get_ingredient(ingredient_id):
+    return Ingredient.objects.get(
+        ingredient_id=ingredient_id
+    )
+
+def update_ingredient(
+    ingredient_id,
+    name,
+    unit_of_measure,
+);
+    name=name.strip()
+    unit_of_measure=unit_of_measure.strip()
+    if not name or not unit_of_measure:
+        raise ValueError(
+            "Name ane unit measure are reuqired"
+        )
+    return Ingredient.objects.filter(
+        ingredient_id=ingredient_id
+    ).update(
+        name=name,
+        unit_of_measure=unit_of_measure
+    )
+
+@transaction.atomic
+def delete_ingredient(ingredient_id):
+    if not Ingredient.objects.filter(
+        ingredient_id=ingredient_id
+    ).exists():
+        return 0
+    if Requires.objects.filter(
+        ingredient_id=ingredient_id
+    ).exists():
+        raise ValueError(
+            "Ingredient is used in a recipe and cannot be deleted"
+        )
+    InventoryEntry.objects.filter(
+        ingredient_id=ingredient_id
+    ).delete()
+    Supplies.objects.filter(
+        ingredient_id=ingredient_id
+    ).delete()
+    deleted, _ = Ingredient.objects.filter(
+        ingredient_id=ingredient_id
+    ).delete()
+    return deleted
+
+def get_ingredient_suppliers(ingredient_id):
+    return list(
+        Supplies.objects.filter(
+            ingredient_id=ingredient_id
+        ).values(
+            "supplier_id",
+            "supplier__name",
+            "supplier__phone",
+            "supplier__email"
+        )
+    )
+
 # INVENTORY SERVICES
 def get_inventory():
     return call_procedure(

@@ -671,9 +671,20 @@ def suppliers_view(request):
     )
 
 @api_errors
-@require_http_methods(["PUT"])
+@require_http_methods(["GET", "PUT", "DELETE"])
 @management_required
 def supplier_detail(request, supplier_id):
+    if request.method == "GET":
+        return success_response(
+            services.get_supplier(supplier_id)
+        )
+    if request.method == "DELETE":
+        require_updated(
+            services.delete_supplier(supplier_id)
+        )
+        return success_response(
+            message="Supplier deleted successfully"
+        )
     data = get_request_data(request)
     updated = services.update_supplier(
         supplier_id=supplier_id,

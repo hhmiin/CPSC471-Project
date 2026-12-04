@@ -147,6 +147,18 @@ urlpatterns = [
         name="ingredients"
     ),
 
+    path(
+        "ingredients/<int:ingredient_id>/",
+        views.ingredient_detail,
+        name="ingredient_detail"
+    ),
+
+    path(
+        "ingredients/<int:ingredient_id>/suppliers/",
+        views.ingredient_suppliers_view,
+        name="ingredient_suppliers"
+    ),
+
     #INVENTORY
     path(
         "inventory/",
@@ -194,6 +206,12 @@ urlpatterns = [
         "suppliers/<int:supplier_id>/ingredients/",
         views.supplier_ingredients_view,
         name="supplier_ingredients"
+    ),
+
+    path(
+        "suppliers/<int:supplier_id>/ingredients/<int:ingredient_id>/",
+        views.supplier_ingredient_detail,
+        name="supplier_ingredient_detail"
     ),
 
     #DASHBOARD AND REPORTING

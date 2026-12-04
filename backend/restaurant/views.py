@@ -553,6 +553,48 @@ def ingredients_view(request):
         status=201
     )
 
+@api_errors
+@require_http_methods(["GET", "PUT", "DELETE"])
+@boh_or_management_required
+def ingredient_detail(request, ingredient_id):
+    if request.method == "GET":
+        ingredient = services.get_ingredient(ingredient_id)
+        return success_response({
+            "ingredient_id": ingredient.ingredient_id,
+            "name": ingredient.name,
+            "unit_of_measure": ingredient.unit_of_measure,
+        })
+    require_role(request, "Management")
+    if request.method == "PUT":
+        ingredient = services.get_ingredient(ingredient_id)
+        data = get_request_data(request)
+        services.update_ingredient(
+            ingredient_id=ingredient_id,
+            name=data.get("name", ingredient.name),
+            unit_of_measure=data.get(
+                "unit_of_measure",
+                ingredient.unit_of_measure
+            )
+        )
+        return success_response(
+            message="Ingredient updated successfully"
+        )
+    require_updated(
+        services.delete_ingredient(ingredient_id)
+    )
+    return success_response(
+        message="Ingredient deleted successfully"
+    )
+
+@api_errors
+@require_http_methods(["GET"])
+@management_required
+def ingredient_suppliers_view(request, ingredient_id):
+    services.get_ingredient(ingredient_id)
+    return success_response(
+        services.get_ingredient_suppliers(ingredient_id)
+    )
+
 #INVENTORY ENDPOINTS
 @api_errors
 @require_http_methods(["GET"])

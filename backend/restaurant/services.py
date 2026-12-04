@@ -536,12 +536,12 @@ def update_ingredient(
     ingredient_id,
     name,
     unit_of_measure,
-);
+):
     name=name.strip()
     unit_of_measure=unit_of_measure.strip()
     if not name or not unit_of_measure:
         raise ValueError(
-            "Name ane unit measure are reuqired"
+            "Name and unit measure are required"
         )
     return Ingredient.objects.filter(
         ingredient_id=ingredient_id

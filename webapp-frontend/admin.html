@@ -33,16 +33,18 @@
                 <div class="flex flex-col">
                     <!--employee-->
                     <div id="employee-info" class="flex-col w-full h-full border overflow-y-scroll">
-                        <span class="grid grid-cols-5 font-semibold">ID <span>First Name</span> <span>Last Name</span> <span>Email</span> <span>Phone Number</span></span>
-                        <div class="e-rows grid grid-cols-5 w-full">
+                        <span class="grid grid-cols-6 font-semibold">ID <span>Role</span> <span>First Name</span> <span>Last Name</span> <span>Email</span> <span>Phone Number</span></span>
+                        <div class="e-rows grid grid-cols-6 w-full">
                             <span class="id-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">1</span>
+                            <span class="role-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">FOH</span>
                             <span class="name-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">Sarah</span>
                             <span class="lastN-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">Wilson</span>
                             <span class="email-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">sarah@example.com</span>
                             <span class="phone-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">4035550101</span>
                         </div>
-                        <div class="e-rows grid grid-cols-5 w-full">
+                        <div class="e-rows grid grid-cols-6 w-full">
                             <span class="id-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">2</span>
+                            <span class="role-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">FOH</span>
                             <span class="name-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">James</span>
                             <span class="lastN-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">Brown</span>
                             <span class="email-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">james@example.com</span>
@@ -117,6 +119,7 @@
                         cells[2].innerHTML = `<input type="text" value="${cells[2].textContent.trim()}" class="border rounded px-1 w-full bg-white text-slate-800">`;
                         cells[3].innerHTML = `<input type="text" value="${cells[3].textContent.trim()}" class="border rounded px-1 w-full bg-white text-slate-800">`;
                         cells[4].innerHTML = `<input type="text" value="${cells[4].textContent.trim()}" class="border rounded px-1 w-full bg-white text-slate-800">`;
+                        cells[5].innerHTML = `<input type="text" value="${cells[5].textContent.trim()}" class="border rounded px-1 w-full bg-white text-slate-800">`;
                     } else {
                         // Supplier cells map: [0]=ID, [1]=Name, [2]=Phone, [3]=Email
                         cells[1].innerHTML = `<input type="text" value="${cells[1].textContent.trim()}" class="border rounded px-1 w-full bg-white text-slate-800">`;

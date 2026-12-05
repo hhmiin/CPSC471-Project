@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- dynamic scaling -->
+        <title>Restuarant Operations Management System</title>
+
+        <!-- Tailwind CSS -->
+         <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    </head>
+
+    <body class="bg-[#F5EFEB] border-b border-slate-200 min-h-screen flex flex-col">
+        <!-- navbar later in base.html -->
+        <header class="bg-[#C8D9E6]">
+            <nav class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+                <a href="index.html" class="font-bold text-xl text-[#567C8D]">
+                    <!--home icon-->
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-10"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" /></svg>
+                </a>
+            </nav>
+        </header>
+
+        <!-- main content differs by page -->
+        <main class="flex-1 flex max-w-6xl w-full mx-auto px-4 pt-10 pb-5">
+            <div class="flex w-full justify-center">
+                <!--sidebar-->
+                <div class="inline-flex flex-col w-1/5 h-full justify-center gap-10">
+                    <button onclick="switchTab('employee')" id="employeesBtn" class="underline font-semibold px-2 text-[#2D3F52] text-center shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:text-[#567C8D]/90">EMPLOYEES</button>
+                    <button onclick="switchTab('supplier')" id="suppliersBtn" class="underline font-semibold px-2 text-[#2D3F52] text-center shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:text-[#567C8D]/90">SUPPLIERS</button>
+                </div>
+    
+                <!--info-->
+                <div class="flex flex-col">
+                    <!--employee-->
+                    <div id="employee-info" class="flex-col w-full h-full border overflow-y-scroll">
+                        <span class="grid grid-cols-5 font-semibold">ID <span>First Name</span> <span>Last Name</span> <span>Email</span> <span>Phone Number</span></span>
+                        <div class="e-rows grid grid-cols-5 w-full">
+                            <span class="id-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">1</span>
+                            <span class="name-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">Sarah</span>
+                            <span class="lastN-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">Wilson</span>
+                            <span class="email-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">sarah@example.com</span>
+                            <span class="phone-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">4035550101</span>
+                        </div>
+                        <div class="e-rows grid grid-cols-5 w-full">
+                            <span class="id-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">2</span>
+                            <span class="name-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">James</span>
+                            <span class="lastN-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">Brown</span>
+                            <span class="email-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">james@example.com</span>
+                            <span class="phone-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">4035550102</span>
+                        </div>
+                    </div>
+
+                    <!--suppliers-->
+                    <div id="supplier-info" hidden class="flex-col w-full h-full border overflow-y-scroll">
+                        <div class="grid grid-cols-4 font-semibold"> <span>ID</span> <span>Name</span> <span>Phone Number</span> <span>Email</span></div>
+                        <div class="s-rows grid grid-cols-4 w-full">
+                            <span class="id-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">1</span>
+                            <span class="name-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">Prairie Food Supply</span>
+                            <span class="phone-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">4035550201</span>
+                            <span class="email-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">sales@prairie.example</span>
+                        </div>
+                        <div class="s-rows grid grid-cols-4 w-full">
+                            <span class="id-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">2</span>
+                            <span class="name-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">Fresh Harvest Produce</span>
+                            <span class="phone-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">4035550202</span>
+                            <span class="email-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">sales@harvest.example</span>
+                        </div>
+                    </div>
+
+                    <!--edit button-->
+                    <div class="flex w-full justify-end gap-3">
+                        <button onclick="editEntry()" id="editBtn" class="px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Edit</button>
+                        <button onclick="saveEntry()" id="saveBtn" class="hidden px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Save</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+
+        <!-- footer later goes into base.html?? -->
+        <footer class="bg-[#F5EFEB] border-t border-slate-200 py-6 text-center text-sm text-[#2D3F52]">
+            &copy; 2026 Resturant Operations Management System
+        </footer>
+
+        <script>
+            function switchTab(activeTab) {
+                if (activeTab === 'employee') {
+                    document.getElementById("employee-info").hidden = false;
+                    document.getElementById("supplier-info").hidden = true;
+                    document.getElementById("employeesBtn").classList.add("text-[#567C8D]");
+                    document.getElementById("employeesBtn").classList.remove("text-[#2D3F52]");
+                    document.getElementById("suppliersBtn").classList.remove("text-[#567C8D]");
+                    document.getElementById("suppliersBtn").classList.add("text-[#2D3F52]");
+                }
+                else if (activeTab === 'supplier') {
+                    document.getElementById("employee-info").hidden = true;
+                    document.getElementById("supplier-info").hidden = false;
+                    document.getElementById("suppliersBtn").classList.add("text-[#567C8D]");
+                    document.getElementById("suppliersBtn").classList.remove("text-[#2D3F52]");
+                    document.getElementById("employeesBtn").classList.remove("text-[#567C8D]");
+                    document.getElementById("employeesBtn").classList.add("text-[#2D3F52]");
+                }
+            }
+
+            function editEntry() {
+                const isEmpTable = document.getElementById("employee-info").hidden ? false : true;
+                const rowType = isEmpTable ? ".e-rows" : ".s-rows";
+
+                const items = document.querySelectorAll(rowType);
+
+                items.forEach(item => {
+                    const cells = item.querySelectorAll("span");
+
+                    if (isEmpTable) {
+                        // Employee cells map: [0]=ID, [1]=First Name, [2]=Last Name, [3]=Email, [4]=Phone
+                        cells[1].innerHTML = `<input type="text" value="${cells[1].textContent.trim()}" class="border rounded px-1 w-full bg-white text-slate-800">`;
+                        cells[2].innerHTML = `<input type="text" value="${cells[2].textContent.trim()}" class="border rounded px-1 w-full bg-white text-slate-800">`;
+                        cells[3].innerHTML = `<input type="text" value="${cells[3].textContent.trim()}" class="border rounded px-1 w-full bg-white text-slate-800">`;
+                        cells[4].innerHTML = `<input type="text" value="${cells[4].textContent.trim()}" class="border rounded px-1 w-full bg-white text-slate-800">`;
+                    } else {
+                        // Supplier cells map: [0]=ID, [1]=Name, [2]=Phone, [3]=Email
+                        cells[1].innerHTML = `<input type="text" value="${cells[1].textContent.trim()}" class="border rounded px-1 w-full bg-white text-slate-800">`;
+                        cells[2].innerHTML = `<input type="text" value="${cells[2].textContent.trim()}" class="border rounded px-1 w-full bg-white text-slate-800">`;
+                        cells[3].innerHTML = `<input type="text" value="${cells[3].textContent.trim()}" class="border rounded px-1 w-full bg-white text-slate-800">`;
+                    }
+                });
+                document.getElementById("editBtn").classList.add("hidden");
+                document.getElementById("saveBtn").classList.remove("hidden");
+            }
+
+            function saveEntry() {
+                const isEmpTable = document.getElementById("employee-info").hidden ? false : true;
+                const rowClass = isEmpTable ? ".e-rows" : ".s-rows";
+
+                const items = document.querySelectorAll(rowClass); // find all matching HTML elements
+
+                items.forEach(item => {
+                    const cells = item.querySelectorAll("span");
+
+                    if (isEmpTable) {
+                        cells[1].textContent = cells[1].querySelector("input").value;
+                        cells[2].textContent = cells[2].querySelector("input").value;
+                        cells[3].textContent = cells[3].querySelector("input").value;
+                        cells[4].textContent = cells[4].querySelector("input").value;
+                    } else {
+                        cells[1].textContent = cells[1].querySelector("input").value;
+                        cells[2].textContent = cells[2].querySelector("input").value;
+                        cells[3].textContent = cells[3].querySelector("input").value;
+                    }
+                });
+
+                document.getElementById("saveBtn").classList.add("hidden"); // save hidden
+                document.getElementById("editBtn").classList.remove("hidden"); // edit visible 
+            }
+
+        </script>
+    </body>
+</html>

@@ -19,14 +19,23 @@
                 </a>
 
                 <div class="space-x-6 text-sm font-medium text-slate-600">
-                    <a href="sales.html" class="px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Total Sales</a>
+                    <a href="login.html" class="px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Login</a>
                 </div>
             </nav>
         </header>
 
         <!-- main content differs by page -->
         <main class="flex-1 flex flex-col max-w-6xl w-full mx-auto px-4 pt-10 pb-5 gap-1">
-            <p>some sort of table output here of just everything</p>
+            <div class="flex-1 flex flex-col items-center justify-center w-full gap-5">
+                <input type="first" id="first" class="w-7/10 h-full px-2 py-2 placeholder:text-body border border-[#2D3F52] rounded-lg" placeholder="first name...">
+                <input type="last" id="last" class="w-7/10 h-full px-2 py-2 placeholder:text-body border border-[#2D3F52] rounded-lg" placeholder="last name...">
+                <input type="email" id="email" class="w-7/10 h-full px-2 py-2 placeholder:text-body border border-[#2D3F52] rounded-lg" placeholder="email...">
+                <input type="phone" id="phone" class="w-7/10 h-full px-2 py-2 placeholder:text-body border border-[#2D3F52] rounded-lg" placeholder="phone number...">
+                <input type="password" id="password" class="w-7/10 h-full px-2 py-2 placeholder:text-body border border-[#2D3F52] rounded-lg" placeholder="password...">
+                <button class="px-3 py-2 text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 bg-[#567C8D] rounded-lg">Sign Up</button>
+                <p>Already have an account? Click <a href="login.html" class="text-[#2D3F52] shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:text-[#567C8D]/90 underline">here</a> to login.</p>
+
+            </div>
         </main>
 
         <!-- footer later goes into base.html?? -->

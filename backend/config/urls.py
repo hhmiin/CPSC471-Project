@@ -59,13 +59,31 @@ urlpatterns = [
         name="menu"
     ),
 
-    #dashboard page
+    #admin page
     path(
-        "dashboard.html",
+        "admin.html",
         ensure_csrf_cookie(
-            TemplateView.as_view(template_name="dashboard.html")
+            TemplateView.as_view(template_name="admin.html")
         ),
-        name="dashboard"
+        name="admin"
+    ),
+
+    #login page
+    path(
+        "login.html",
+        ensure_csrf_cookie(
+            TemplateView.as_view(template_name="login.html")
+        ),
+        name="login"
+    ),
+
+    #signup page
+    path(
+        "signup.html",
+        ensure_csrf_cookie(
+            TemplateView.as_view(template_name="signup.html")
+        ),
+        name="signup"
     ),
 
     #restaurant api endpoints

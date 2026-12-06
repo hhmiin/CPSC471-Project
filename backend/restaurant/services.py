@@ -109,7 +109,7 @@ def employee_has_role_records(employee_id, role):
         return Order.objects.filter(boh_employee_id=employee_id).exists()
     if role == "Management":
         return(
-            MenuItem.obejects.filter(
+            MenuItem.objects.filter(
                 employee_id=employee_id
             ).exists() or
             InventoryEntry.objects.filter(

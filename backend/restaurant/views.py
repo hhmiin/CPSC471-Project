@@ -140,6 +140,25 @@ def login_view(request):
         message="Login successful"
     )
 
+@api_errors
+@require_http_methods(["POST"])
+def signup_view(request):
+    data = get_request_data(request)
+    employee_id = services.register_employee(
+        first=data["first"],
+        last=data["last"],
+        email=data["email"],
+        password=data["password"],
+        phone=data.get("phone")
+    )
+    return success_response(
+        data={"employee_id": employee_id},
+        message=(
+            "Account created. A manager must assign your role beofre you can log in."
+        ),
+        status=201
+    )
+
 @require_http_methods(["POST"])
 def logout_view(request):
     logout(request)
@@ -199,8 +218,11 @@ def employee_detail(request, employee_id):
     data = get_request_data(request)
     services.update_employee(
         employee_id=employee_id,
+        first=data.get("first", employee.first),
+        last=data.get("last", employee.last),
         email=data.get("email", employee.email),
-        phone=data.get("phone", employee.phone)
+        phone=data.get("phone", employee.phone),
+        role=data.get("role")
     )
     return success_response(
         message="Employee updated successfully"

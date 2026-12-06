@@ -3,12 +3,10 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- dynamic scaling -->
-        <title>Restuarant Operations Management System</title>
-
+        <title>Restaurant Operations Management System</title>
         <!-- Tailwind CSS -->
          <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     </head>
-
     <body class="bg-[#F5EFEB] border-b border-slate-200 min-h-screen flex flex-col">
         <!-- navbar later in base.html -->
         <header class="bg-[#C8D9E6]">
@@ -17,79 +15,147 @@
                     <!--home icon-->
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-10"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" /></svg>
                 </a>
-
                 <div class="space-x-2 text-sm font-medium text-slate-600">
                     <a href="admin.html" class="px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Admin</a>
+                    <span id="managerName"></span>
+                    <button onclick="logout()" id="logoutBtn" disabled class="px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded disabled:opacity-50">Logout</button>
                 </div>
             </nav>
         </header>
-
         <!-- main content differs by page -->
-        <main class="flex-1 flex max-w-6xl w-full mx-auto px-4 pt-10 pb-5">
-            <div class="flex w-full justify-center">
-                <!--sidebar-->
-                <div class="inline-flex flex-col w-1/5 h-full justify-center gap-10">
-                    <button onclick="switchTab('employee')" id="employeesBtn" class="underline font-semibold px-2 text-[#2D3F52] text-center shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:text-[#567C8D]/90">EMPLOYEES</button>
-                    <button onclick="switchTab('supplier')" id="suppliersBtn" class="underline font-semibold px-2 text-[#2D3F52] text-center shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:text-[#567C8D]/90">SUPPLIERS</button>
-                </div>
-    
-                <!--info-->
-                <div class="flex flex-col">
-                    <!--employee-->
-                    <div id="employee-info" class="flex-col w-full h-full border overflow-y-scroll">
-                        <span class="grid grid-cols-6 font-semibold">ID <span>Role</span> <span>First Name</span> <span>Last Name</span> <span>Email</span> <span>Phone Number</span></span>
-                        <div class="e-rows grid grid-cols-6 w-full">
-                            <span class="id-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">1</span>
-                            <span class="role-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">FOH</span>
-                            <span class="name-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">Sarah</span>
-                            <span class="lastN-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">Wilson</span>
-                            <span class="email-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">sarah@example.com</span>
-                            <span class="phone-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">4035550101</span>
-                        </div>
-                        <div class="e-rows grid grid-cols-6 w-full">
-                            <span class="id-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">2</span>
-                            <span class="role-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">FOH</span>
-                            <span class="name-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">James</span>
-                            <span class="lastN-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">Brown</span>
-                            <span class="email-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">james@example.com</span>
-                            <span class="phone-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">4035550102</span>
-                        </div>
+        <main class="flex-1 flex flex-col max-w-6xl w-full mx-auto px-4 pt-10 pb-5">
+            <p id="message" role="status" class="text-sm mb-3 text-[#2D3F52]">Checking permissions...</p>
+            <div id="adminContent" hidden>
+                <div class="flex w-full justify-center">
+                    <!--sidebar-->
+                    <div class="inline-flex flex-col w-1/5 h-full justify-center gap-10">
+                        <button onclick="switchTab('employee')" id="employeesBtn" class="underline font-semibold px-2 text-[#2D3F52] text-center shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:text-[#567C8D]/90">EMPLOYEES</button>
+                        <button onclick="switchTab('supplier')" id="suppliersBtn" class="underline font-semibold px-2 text-[#2D3F52] text-center shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:text-[#567C8D]/90">SUPPLIERS</button>
                     </div>
-
-                    <!--suppliers-->
-                    <div id="supplier-info" hidden class="flex-col w-full h-full border overflow-y-scroll">
-                        <div class="grid grid-cols-4 font-semibold"> <span>ID</span> <span>Name</span> <span>Phone Number</span> <span>Email</span></div>
-                        <div class="s-rows grid grid-cols-4 w-full">
-                            <span class="id-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">1</span>
-                            <span class="name-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">Prairie Food Supply</span>
-                            <span class="phone-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">4035550201</span>
-                            <span class="email-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">sales@prairie.example</span>
+                    <!--info-->
+                    <div class="flex flex-col w-4/5 min-w-0">
+                        <!--employee-->
+                        <div id="employee-info" class="flex-col w-full h-full border overflow-y-scroll">
+                            <span class="grid grid-cols-6 font-semibold">ID <span>Role</span> <span>First Name</span> <span>Last Name</span> <span>Email</span> <span>Phone Number</span></span>
                         </div>
-                        <div class="s-rows grid grid-cols-4 w-full">
-                            <span class="id-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">2</span>
-                            <span class="name-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">Fresh Harvest Produce</span>
-                            <span class="phone-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">4035550202</span>
-                            <span class="email-entry w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate">sales@harvest.example</span>
+                        <!--suppliers-->
+                        <div id="supplier-info" hidden class="flex-col w-full h-full border overflow-y-scroll">
+                            <div class="grid grid-cols-4 font-semibold"> <span>ID</span> <span>Name</span> <span>Phone Number</span> <span>Email</span></div>
                         </div>
-                    </div>
-
-                    <!--edit button-->
-                    <div class="flex w-full justify-end gap-3">
-                        <button onclick="editEntry()" id="editBtn" class="px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Edit</button>
-                        <button onclick="saveEntry()" id="saveBtn" class="hidden px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Save</button>
+                        <!--edit button-->
+                        <div class="flex w-full justify-end gap-3">
+                            <button onclick="editEntry()" id="editBtn" disabled class="px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded disabled:opacity-50">Edit</button>
+                            <button onclick="cancelEdit()" id="cancelBtn" class="hidden px-4 py-2 border border-[#2D3F52] text-[#2D3F52] text-sm shadow-sm rounded">Cancel</button>
+                            <button onclick="saveEntry()" id="saveBtn" class="hidden px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded disabled:opacity-50">Save</button>
+                        </div>
                     </div>
                 </div>
             </div>
         </main>
-
-
         <!-- footer later goes into base.html?? -->
         <footer class="bg-[#F5EFEB] border-t border-slate-200 py-6 text-center text-sm text-[#2D3F52]">
-            &copy; 2026 Resturant Operations Management System
+            &copy; 2026 Restaurant Operations Management System
         </footer>
 
         <script>
+            let currentEmployee = null;
+            let editing = false;
+            let saving = false;
+            //display success and error messages
+            function showMessage(text, isError = false) {
+                const message = document.getElementById("message");
+                message.textContent = text;
+                message.className = isError
+                    ? "text-red-700 text-sm mb-3"
+                    : "text-[#2D3F52] text-sm mb-3";
+            }
+            //read a cookie by name, Django puts the CSRF token in a cookie named "csrftoken"
+            function getCookie(name) {
+                const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+                return match ? decodeURIComponent(match[2]) : null;
+            }
+
+            //send requests to the backend
+            async function apiRequest(url, method = "GET", data = null) {
+                const options = {
+                    method: method,
+                    credentials: "same-origin",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": getCookie("csrftoken") || ""
+                    }
+                };
+                if (data !== null) {
+                    options.body = JSON.stringify(data);
+                }
+                const response = await fetch(url, options);
+                const result = await response.json().catch(() => ({}));
+                if (response.status === 401) {
+                    sessionStorage.removeItem("employee");
+                    window.location.href = "login.html";
+                    throw new Error("Please log in first.");
+                }
+                if (!response.ok || !result.success) {
+                    throw new Error(result.error || `Request failed (${response.status}).`);
+                }
+                return result.data;
+            }
+
+            //create rows for each employee or supplier in the database
+            function createRow(record, isEmployee) {
+                const row = document.createElement("div");
+                row.className = isEmployee
+                    ? "e-rows grid grid-cols-6 w-full"
+                    : "s-rows grid grid-cols-4 w-full";
+
+                const fields = isEmployee
+                    ? ["employee_id", "role", "first", "last", "email", "phone"]
+                    : ["supplier_id", "name", "phone", "email"];
+                const classes = isEmployee
+                    ? ["id-entry", "role-entry", "name-entry", "lastN-entry", "email-entry", "phone-entry"]
+                    : ["id-entry", "name-entry", "phone-entry", "email-entry"];
+
+                row.dataset.original = JSON.stringify(record);
+                fields.forEach((field, index) => {
+                    const cell = document.createElement("span");
+                    cell.className = classes[index] + " w-full text-left px-2 py-1.5 border border-[#2D3F52]/70 truncate";
+                    cell.dataset.field = field;
+
+                    cell.textContent = field === "role"
+                        ? record[field] || "Unassigned"
+                        : record[field] ?? "";
+                    cell.title = cell.textContent;
+                    row.appendChild(cell);
+                });
+                return row;
+            }
+
+            //load all employee records from the backend
+            async function loadEmployees() {
+                const employees = await apiRequest("/api/employees/");
+                const container = document.getElementById("employee-info");
+
+                container.querySelectorAll(".e-rows").forEach(row => row.remove());
+                employees.forEach(employee => {
+                    container.appendChild(createRow(employee, true));
+                });
+            }
+
+            //load all supplier records from the backend
+            async function loadSuppliers() {
+                const suppliers = await apiRequest("/api/suppliers/");
+                const container = document.getElementById("supplier-info");
+                container.querySelectorAll(".s-rows").forEach(row => row.remove());
+                suppliers.forEach(supplier => {
+                    container.appendChild(createRow(supplier, false));
+                });
+            }
+
+            //switch between employee and supplier tabs
             function switchTab(activeTab) {
+                if (editing || saving || !currentEmployee) {
+                    return;
+                }
                 if (activeTab === 'employee') {
                     document.getElementById("employee-info").hidden = false;
                     document.getElementById("supplier-info").hidden = true;
@@ -106,61 +172,274 @@
                     document.getElementById("employeesBtn").classList.remove("text-[#567C8D]");
                     document.getElementById("employeesBtn").classList.add("text-[#2D3F52]");
                 }
+                showMessage("");
             }
 
+            //update button states while editing or saving
+            function updateButtons() {
+                document.getElementById("editBtn").classList.toggle("hidden", editing);
+                document.getElementById("saveBtn").classList.toggle("hidden", !editing);
+                document.getElementById("cancelBtn").classList.toggle("hidden", !editing);
+
+                document.getElementById("editBtn").disabled = saving || !currentEmployee;
+                document.getElementById("saveBtn").disabled = saving;
+                document.getElementById("cancelBtn").disabled = saving;
+
+                document.getElementById("employeesBtn").disabled = editing || saving;
+                document.getElementById("suppliersBtn").disabled = editing || saving;
+                document.getElementById("logoutBtn").disabled = editing || saving || !currentEmployee;
+            }
+            //edit employee or supplier entries
             function editEntry() {
+                if (!currentEmployee || editing || saving) {
+                    return;
+                }
                 const isEmpTable = document.getElementById("employee-info").hidden ? false : true;
                 const rowType = isEmpTable ? ".e-rows" : ".s-rows";
-
                 const items = document.querySelectorAll(rowType);
+                if (!items.length) {
+                    showMessage("No records to edit.", true);
+                    return;
+                }
 
                 items.forEach(item => {
                     const cells = item.querySelectorAll("span");
+                    const original = JSON.parse(item.dataset.original);
+                    cells.forEach((cell, index) => {
+                        //ID cannot be edited
+                        if (index === 0) {
+                            return;
+                        }
+                        const field = cell.dataset.field;
+                        let input;
+                        //dropdown for the employee role
+                        if (field === "role") {
+                            input = document.createElement("select");
+                            ["", "FOH", "BOH", "Management"].forEach(role => {
+                                const option = new Option(role || "Unassigned", role);
+                                if (!role && original.role) {
+                                    option.disabled = true;
+                                }
+                                input.add(option);
+                            });
 
-                    if (isEmpTable) {
-                        // Employee cells map: [0]=ID, [1]=First Name, [2]=Last Name, [3]=Email, [4]=Phone
-                        cells[1].innerHTML = `<input type="text" value="${cells[1].textContent.trim()}" class="border rounded px-1 w-full bg-white text-slate-800">`;
-                        cells[2].innerHTML = `<input type="text" value="${cells[2].textContent.trim()}" class="border rounded px-1 w-full bg-white text-slate-800">`;
-                        cells[3].innerHTML = `<input type="text" value="${cells[3].textContent.trim()}" class="border rounded px-1 w-full bg-white text-slate-800">`;
-                        cells[4].innerHTML = `<input type="text" value="${cells[4].textContent.trim()}" class="border rounded px-1 w-full bg-white text-slate-800">`;
-                        cells[5].innerHTML = `<input type="text" value="${cells[5].textContent.trim()}" class="border rounded px-1 w-full bg-white text-slate-800">`;
-                    } else {
-                        // Supplier cells map: [0]=ID, [1]=Name, [2]=Phone, [3]=Email
-                        cells[1].innerHTML = `<input type="text" value="${cells[1].textContent.trim()}" class="border rounded px-1 w-full bg-white text-slate-800">`;
-                        cells[2].innerHTML = `<input type="text" value="${cells[2].textContent.trim()}" class="border rounded px-1 w-full bg-white text-slate-800">`;
-                        cells[3].innerHTML = `<input type="text" value="${cells[3].textContent.trim()}" class="border rounded px-1 w-full bg-white text-slate-800">`;
-                    }
+                            input.value = original.role || "";
+                            //managers are prevented from changing their own roles
+                            input.disabled = original.employee_id === currentEmployee.employee_id;
+                        }
+                        else {
+                            input = document.createElement("input");
+                            input.type = field === "email"
+                                ? "email"
+                                : field === "phone"
+                                    ? "tel"
+                                    : "text";
+
+                            input.value = original[field] ?? "";
+                            const maxLengths = {
+                                first: 50,
+                                last: 50,
+                                name: 100,
+                                email: 100,
+                                phone: 20
+                            };
+                            input.maxLength = maxLengths[field] || 100;
+                            input.required =
+                                ["first", "last", "name"].includes(field) ||
+                                (isEmpTable && field === "email");
+                        }
+                        input.setAttribute("aria-label", field);
+                        input.className = "border rounded px-1 w-full bg-white";
+                        cell.replaceChildren(input);
+                    });
                 });
-                document.getElementById("editBtn").classList.add("hidden");
-                document.getElementById("saveBtn").classList.remove("hidden");
+                editing = true;
+                updateButtons();
+                showMessage("Edit the fields, then click Save or Cancel.");
             }
-
-            function saveEntry() {
+            //cancel any unsaved changes
+            function cancelEdit() {
+                if (!editing || saving) {
+                    return;
+                }
                 const isEmpTable = document.getElementById("employee-info").hidden ? false : true;
-                const rowClass = isEmpTable ? ".e-rows" : ".s-rows";
-
-                const items = document.querySelectorAll(rowClass); // find all matching HTML elements
-
+                const rowType = isEmpTable ? ".e-rows" : ".s-rows";
+                const items = document.querySelectorAll(rowType);
                 items.forEach(item => {
-                    const cells = item.querySelectorAll("span");
-
-                    if (isEmpTable) {
-                        cells[1].textContent = cells[1].querySelector("input").value;
-                        cells[2].textContent = cells[2].querySelector("input").value;
-                        cells[3].textContent = cells[3].querySelector("input").value;
-                        cells[4].textContent = cells[4].querySelector("input").value;
-                        cells[5].textContent = cells[5].querySelector("input").value;
-                    } else {
-                        cells[1].textContent = cells[1].querySelector("input").value;
-                        cells[2].textContent = cells[2].querySelector("input").value;
-                        cells[3].textContent = cells[3].querySelector("input").value;
-                    }
+                    const original = JSON.parse(item.dataset.original);
+                    item.replaceWith(createRow(original, isEmpTable));
                 });
-
-                document.getElementById("saveBtn").classList.add("hidden"); // save hidden
-                document.getElementById("editBtn").classList.remove("hidden"); // edit visible 
+                editing = false;
+                updateButtons();
+                showMessage("Unsaved changes discarded.");
             }
+            //save employee or supplier entries to the database
+            async function saveEntry() {
+                if (!editing || saving) {
+                    return;
+                }
+                const isEmpTable = document.getElementById("employee-info").hidden ? false : true;
+                const rowType = isEmpTable ? ".e-rows" : ".s-rows";
+                const items = document.querySelectorAll(rowType);
+                const changes = [];
+                //identify which records have been modified
+                for (const item of items) {
+                    const original = JSON.parse(item.dataset.original);
+                    const cells = item.querySelectorAll("span");
+                    let data = {};
+                    for (const cell of cells) {
+                        const input = cell.querySelector("input, select");
+                        if (!input || input.disabled) {
+                            continue;
+                        }
+                        const field = cell.dataset.field;
+                        const value = input.value.trim();
+                        //validate required fields
+                        if (
+                            (
+                                ["first", "last", "name"].includes(field) ||
+                                (isEmpTable && field === "email")
+                            ) && !value
+                        ) {
+                            showMessage("Required fields cannot be empty.", true);
+                            return;
+                        }
+                        if (!input.reportValidity()) {
+                            return;
+                        }
+                        //never sends any empty roles
+                        if (field === "role" && !value) {
+                            continue;
+                        }
+                        //only send fields that have been modified
+                        if (value !== String(original[field] ?? "")) {
+                            data[field] = value || null;
+                        }
+                    }
+                    if (Object.keys(data).length > 0) {
+                        //supplier updates require all three fields
+                        if (!isEmpTable) {
+                            data = {
+                                name: original.name,
+                                phone: original.phone,
+                                email: original.email,
+                                ...data
+                            };
+                        }
+                        changes.push({
+                            id: isEmpTable
+                                ? original.employee_id
+                                : original.supplier_id,
+                            data: data
+                        });
+                    }
+                }
+                if (!changes.length) {
+                    cancelEdit();
+                    showMessage("No changes to save.");
+                    return;
+                }
+                saving = true;
+                updateButtons();
+                const errors = [];
+                let saved = 0;
+                //modified records are sent to the backend
+                for (const change of changes) {
+                    try {
+                        const url = isEmpTable
+                            ? `/api/employees/${change.id}/`
+                            : `/api/suppliers/${change.id}/`;
 
+                        await apiRequest(url, "PUT", change.data);
+                        saved++;
+                    }
+                    catch (error) {
+                        errors.push(`ID ${change.id}: ${error.message}`);
+                    }
+                }
+                try {
+                    //records are reloaded from the db
+                    if (isEmpTable) {
+                        await loadEmployees();
+                    }
+                    else {
+                        await loadSuppliers();
+                    }
+                    editing = false;
+                    if (errors.length) {
+                        showMessage(
+                            `${saved} record(s) saved. ` +
+                            errors.join("; ") +
+                            ". Please re-enter failed changes.",
+                            true
+                        );
+                    }
+                    else {
+                        showMessage(`${saved} record(s) saved successfully.`);
+                    }
+                }
+                catch (error) {
+                    showMessage(error.message, true);
+                    window.location.reload();
+                }
+                finally {
+                    saving = false;
+                    updateButtons();
+                }
+            }
+            //log out of the application
+            async function logout() {
+                if (editing || saving) {
+                    return;
+                }
+                saving = true;
+                updateButtons();
+                try {
+                    await apiRequest("/api/auth/logout/", "POST", {});
+                    sessionStorage.removeItem("employee");
+                    window.location.href = "login.html";
+                }
+                catch (error) {
+                    showMessage(error.message, true);
+                    saving = false;
+                    updateButtons();
+                }
+            }
+            //management access
+            async function initialize() {
+                try {
+                    await apiRequest("/api/auth/csrf/");
+                    //all the current logged in employees info
+                    const employee = await apiRequest("/api/auth/me/");
+                    //only the management is allowed to use this
+                    if (employee.role !== "Management") {
+                        showMessage(
+                            "Access denied. Only management employees can use this page.",
+                            true
+                        );
+                        return;
+                    }
+                    currentEmployee = employee;
+                    document.getElementById("managerName").textContent =
+                        `${employee.first} ${employee.last}`;
+                    //load records from SQL
+                    await loadEmployees();
+                    await loadSuppliers();
+
+                    document.getElementById("adminContent").hidden = false;
+                    //this loads the employee by default
+                    switchTab("employee");
+                    updateButtons();
+                }
+                catch (error) {
+                    currentEmployee = null;
+                    document.getElementById("adminContent").hidden = true;
+                    showMessage(error.message, true);
+                    updateButtons();
+                }
+            }
+            //run this only when the page loads
+            initialize();
         </script>
     </body>
 </html>

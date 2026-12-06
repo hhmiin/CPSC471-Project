@@ -202,10 +202,21 @@ def employees_view(request):
     )
 
 @api_errors
-@require_http_methods(["GET", "PUT"])
+@require_http_methods(["GET", "PUT", "DELETE"])
 @management_required
 def employee_detail(request, employee_id):
+
+    #delete an employee
+    if request.method == "DELETE":
+        services.delete_employee(
+            employee_id=employee_id,
+            acting_employee_id=request.employee_id
+        )
+        return success_response(
+            message="Employee deleted successfully"
+        )
     employee = services.get_employee(employee_id)
+    #retrieve employee information
     if request.method == "GET":
         return success_response({
             "employee_id": employee.employee_id,
@@ -215,6 +226,7 @@ def employee_detail(request, employee_id):
             "phone": employee.phone,
             "role": services.get_employee_role(employee_id)
         })
+    #update employee information and role
     data = get_request_data(request)
     services.update_employee(
         employee_id=employee_id,
@@ -222,7 +234,8 @@ def employee_detail(request, employee_id):
         last=data.get("last", employee.last),
         email=data.get("email", employee.email),
         phone=data.get("phone", employee.phone),
-        role=data.get("role")
+        role=data.get("role"),
+        acting_employee_id=request.employee_id
     )
     return success_response(
         message="Employee updated successfully"

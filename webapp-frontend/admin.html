@@ -36,19 +36,20 @@
                     <div class="flex flex-col w-4/5 min-w-0">
                         <!--employee-->
                         <div id="employee-info" class="flex-col w-full h-full border overflow-y-scroll">
-                            <span class="grid grid-cols-6 font-semibold">ID <span>Role</span> <span>First Name</span> <span>Last Name</span> <span>Email</span> <span>Phone Number</span></span>
+                            <span id="employeeHeader" class="grid grid-cols-6 font-semibold">ID <span>Role</span> <span>First Name</span> <span>Last Name</span> <span>Email</span> <span>Phone Number</span> <span id="actionsHeader" class="hidden">Actions</span></span>
                         </div>
-                        <!--suppliers-->
+                         <!--suppliers-->
                         <div id="supplier-info" hidden class="flex-col w-full h-full border overflow-y-scroll">
                             <div class="grid grid-cols-4 font-semibold"> <span>ID</span> <span>Name</span> <span>Phone Number</span> <span>Email</span></div>
                         </div>
-                        <!--edit button-->
-                        <div class="flex w-full justify-end gap-3">
+                        <!--edit and delete buttons-->
+                        <div class="flex w-full justify-end gap-3 mt-3">
                             <button onclick="editEntry()" id="editBtn" disabled class="px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded disabled:opacity-50">Edit</button>
-                            <button onclick="cancelEdit()" id="cancelBtn" class="hidden px-4 py-2 border border-[#2D3F52] text-[#2D3F52] text-sm shadow-sm rounded">Cancel</button>
+                            <button onclick="startDelete()" id="deleteBtn" disabled class="px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded disabled:opacity-50">Delete</button>
+                            <button onclick="cancelAction()" id="cancelBtn" class="hidden px-4 py-2 border border-[#2D3F52] text-[#2D3F52] text-sm shadow-sm rounded">Cancel</button>
                             <button onclick="saveEntry()" id="saveBtn" class="hidden px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded disabled:opacity-50">Save</button>
                         </div>
-                    </div>
+                    </div> 
                 </div>
             </div>
         </main>
@@ -61,13 +62,14 @@
             let currentEmployee = null;
             let editing = false;
             let saving = false;
+            let deleting = false;
             //display success and error messages
             function showMessage(text, isError = false) {
                 const message = document.getElementById("message");
                 message.textContent = text;
                 message.className = isError
-                    ? "text-red-700 text-sm mb-3"
-                    : "text-[#2D3F52] text-sm mb-3";
+                    ? "text-red-700 text-sm mb-3 whitespace-pre-line"
+                    : "text-[#2D3F52] text-sm mb-3 whitespace-pre-line";
             }
             //read a cookie by name, Django puts the CSRF token in a cookie named "csrftoken"
             function getCookie(name) {
@@ -104,8 +106,8 @@
             //create rows for each employee or supplier in the database
             function createRow(record, isEmployee) {
                 const row = document.createElement("div");
-                row.className = isEmployee
-                    ? "e-rows grid grid-cols-6 w-full"
+                    row.className = isEmployee
+                    ? `e-rows grid ${deleting ? "grid-cols-7" : "grid-cols-6"} w-full`
                     : "s-rows grid grid-cols-4 w-full";
 
                 const fields = isEmployee
@@ -127,9 +129,25 @@
                     cell.title = cell.textContent;
                     row.appendChild(cell);
                 });
+                //add delete button for employee records
+                if (isEmployee && deleting) {
+                    const actionCell = document.createElement("div");
+                    actionCell.className = "flex items-center justify-center px-2 py-1.5 border border-[#2D3F52]/70";
+                    const deleteBtn = document.createElement("button");
+                    deleteBtn.textContent = "Delete";
+                    deleteBtn.className = "employee-delete-btn px-3 py-1 bg-red-600 text-white text-sm rounded hover:bg-red-700 disabled:opacity-50";
+                    //managers cannot delete their own accounts
+                    deleteBtn.dataset.self = String(
+                        record.employee_id === currentEmployee?.employee_id
+                    );
+                    deleteBtn.disabled =
+                        deleteBtn.dataset.self === "true" || editing || saving;
+                    deleteBtn.onclick = () => deleteEmployee(record);
+                    actionCell.appendChild(deleteBtn);
+                    row.appendChild(actionCell);
+                }
                 return row;
             }
-
             //load all employee records from the backend
             async function loadEmployees() {
                 const employees = await apiRequest("/api/employees/");
@@ -153,7 +171,7 @@
 
             //switch between employee and supplier tabs
             function switchTab(activeTab) {
-                if (editing || saving || !currentEmployee) {
+                if (editing || deleting || saving || !currentEmployee) {
                     return;
                 }
                 if (activeTab === 'employee') {
@@ -173,25 +191,38 @@
                     document.getElementById("employeesBtn").classList.add("text-[#2D3F52]");
                 }
                 showMessage("");
+                updateButtons();
             }
 
             //update button states while editing or saving
+                        //update button states
             function updateButtons() {
-                document.getElementById("editBtn").classList.toggle("hidden", editing);
+                const isEmpTable =
+                !document.getElementById("employee-info").hidden;
+                document.getElementById("editBtn").classList.toggle("hidden", editing || deleting);
+                document.getElementById("deleteBtn").classList.toggle("hidden", editing || deleting || !isEmpTable);
                 document.getElementById("saveBtn").classList.toggle("hidden", !editing);
-                document.getElementById("cancelBtn").classList.toggle("hidden", !editing);
-
+                document.getElementById("cancelBtn").classList.toggle("hidden", !editing && !deleting);
                 document.getElementById("editBtn").disabled = saving || !currentEmployee;
+                document.getElementById("deleteBtn").disabled = saving || !currentEmployee;
                 document.getElementById("saveBtn").disabled = saving;
                 document.getElementById("cancelBtn").disabled = saving;
-
-                document.getElementById("employeesBtn").disabled = editing || saving;
-                document.getElementById("suppliersBtn").disabled = editing || saving;
-                document.getElementById("logoutBtn").disabled = editing || saving || !currentEmployee;
+                document.getElementById("employeesBtn").disabled = editing || deleting || saving;
+                document.getElementById("suppliersBtn").disabled = editing || deleting || saving;
+                document.getElementById("logoutBtn").disabled = editing || deleting || saving || !currentEmployee;
+                //disable employee deletion when necessary
+                document.querySelectorAll(".employee-delete-btn").forEach(button => {
+                    button.disabled =
+                        !deleting ||
+                        editing ||
+                        saving ||
+                        !currentEmployee ||
+                        button.dataset.self === "true";
+                });
             }
             //edit employee or supplier entries
             function editEntry() {
-                if (!currentEmployee || editing || saving) {
+                if (!currentEmployee || editing || deleting || saving) {
                     return;
                 }
                 const isEmpTable = document.getElementById("employee-info").hidden ? false : true;
@@ -387,9 +418,111 @@
                     updateButtons();
                 }
             }
+            //update employee table columns
+            function updateEmployeeHeader() {
+                const header = document.getElementById("employeeHeader");
+                header.classList.toggle("grid-cols-6", !deleting);
+                header.classList.toggle("grid-cols-7", deleting);
+                document.getElementById("actionsHeader").classList.toggle(
+                    "hidden", !deleting
+                );
+            }
+            //rebuild employee rows using the current mode
+            function refreshEmployeeRows() {
+                document.querySelectorAll(".e-rows").forEach(row => {
+                    const original = JSON.parse(row.dataset.original);
+                    row.replaceWith(createRow(original, true));
+                });
+                updateEmployeeHeader();
+                updateButtons();
+            }
+            //enter deletion mode
+            function startDelete() {
+                if (!currentEmployee || editing || deleting || saving) {
+                    return;
+                }
+
+                deleting = true;
+                refreshEmployeeRows();
+
+                showMessage("Select an employee to delete.");
+            }
+            //exit deletion mode
+            function cancelDelete() {
+                if (!deleting || saving) {
+                    return;
+                }
+                deleting = false;
+                refreshEmployeeRows();
+
+                showMessage("");
+            }
+            //cancel the current operation
+            function cancelAction() {
+                if (deleting) {
+                    cancelDelete();
+                }
+                else if (editing) {
+                    cancelEdit();
+                }
+            }
+            //delete an employee from the database
+            async function deleteEmployee(employee) {
+                if (!currentEmployee || !deleting || editing || saving) {
+                    return;
+                }
+                if (employee.employee_id === currentEmployee.employee_id) {
+                    showMessage("You cannot delete your own account.", true);
+                    return;
+                }
+                //confirm employee deletion
+                const confirmed = window.confirm(
+                    `Are you sure you want to delete ${employee.first} ${employee.last} ` +
+                    `(Employee #${employee.employee_id})?\n\n` +
+                    "This action cannot be undone."
+                );
+                if (!confirmed) {
+                    return;
+                }
+                saving = true;
+                updateButtons();
+                try {
+                    await apiRequest(
+                        `/api/employees/${employee.employee_id}/`,
+                        "DELETE"
+                    );
+                    showMessage(
+                        `${employee.first} ${employee.last} was deleted successfully.`
+                    );
+                    //reload employees after successful deletion
+                    try {
+                        await loadEmployees();
+                    }
+                    catch (error) {
+                        showMessage(
+                            "Employee deleted, but the list could not be refreshed. Please refresh the page.",
+                            true
+                        );
+                    }
+                }
+                catch (error) {
+                    //display associated database records
+                    const message = error.message
+                        .replace(
+                            "following records: ",
+                            "following records:\n• "
+                        )
+                        .replaceAll("; ", "\n• ");
+                    showMessage(message, true);
+                }
+                finally {
+                    saving = false;
+                    updateButtons();
+                }
+            }
             //log out of the application
             async function logout() {
-                if (editing || saving) {
+                if (editing || deleting || saving) {
                     return;
                 }
                 saving = true;

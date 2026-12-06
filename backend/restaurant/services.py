@@ -101,6 +101,76 @@ ROLE_MODELS = {
     "BOH": BOH,
     "Management": Management
 }
+#lock employee records during deletion and role changes
+def lock_employee_records():
+    list(
+        Employee.objects.select_for_update()
+        .order_by("employee_id")
+        .values_list("employee_id", flat=True)
+    )
+#ensure at least one manager remains in the system
+def ensure_another_manager(employee_id):
+    if not Management.objects.exclude(
+        employee_id=employee_id
+    ).exists():
+        raise ValueError(
+            "At least one manager must remain in the system"
+        )
+#get database records associated with an employee
+def get_employee_associations(employee_id):
+    associations = []
+    #seating records
+    seats = Seats.objects.filter(
+        employee_id=employee_id
+    ).values(
+        "customer_id",
+        "table_id"
+    )
+    for seat in seats:
+        associations.append(
+            f"Seating record: Customer #{seat['customer_id']}, "
+            f"Table #{seat['table_id']}"
+        )
+    #orders taken by the employee
+    orders = Order.objects.filter(
+        employee_id=employee_id
+    ).values_list("order_id", flat=True)
+    for order_id in orders:
+        associations.append(
+            f"Order taken: Order #{order_id}"
+        )
+    #orders prepared by the employee
+    prepared_orders = Order.objects.filter(
+        boh_employee_id=employee_id
+    ).values_list("order_id", flat=True)
+    for order_id in prepared_orders:
+        associations.append(
+            f"Order prepared: Order #{order_id}"
+        )
+    #menu items maintained by the employee
+    menu_items = MenuItem.objects.filter(
+        employee_id=employee_id
+    ).values(
+        "menu_item_id",
+        "name"
+    )
+    for item in menu_items:
+        associations.append(
+            f"Menu item #{item['menu_item_id']}: {item['name']}"
+        )
+    #inventory entries maintained by the employee
+    inventory_entries = InventoryEntry.objects.filter(
+        employee_id=employee_id
+    ).values(
+        "inventory_id",
+        "ingredient__name"
+    )
+    for entry in inventory_entries:
+        associations.append(
+            f"Inventory entry #{entry['inventory_id']}: "
+            f"{entry['ingredient__name']}"
+        )
+    return associations
 
 def employee_has_role_records(employee_id, role):
     if role == "FOH":
@@ -119,12 +189,32 @@ def employee_has_role_records(employee_id, role):
     return False
 
 @transaction.atomic
-def set_employee_role(employee_id, new_role):
+def set_employee_role(
+    employee_id,
+    new_role,
+    acting_employee_id=None
+):
     if new_role not in ROLE_MODELS:
         raise ValueError("Invalid employee role")
+    lock_employee_records()
+    get_employee(employee_id)
+    #verify management permissions
+    if acting_employee_id is not None:
+        if get_employee_role(acting_employee_id) != "Management":
+            raise ValueError(
+                "Only management can change employee roles"
+            )
     current_role = get_employee_role(employee_id)
     if current_role == new_role:
         return
+    #prevent managers from changing their own role
+    if employee_id == acting_employee_id:
+        raise ValueError(
+            "You cannot change your own role"
+        )
+    #prevent removing the last manager
+    if current_role == "Management":
+        ensure_another_manager(employee_id)
     if current_role is not None:
         if employee_has_role_records(employee_id, current_role):
             raise ValueError(
@@ -146,8 +236,15 @@ def update_employee(
     last,
     email,
     phone,
-    role=None
+    role=None,
+    acting_employee_id=None
 ):
+    lock_employee_records()
+    if acting_employee_id is not None:
+        if get_employee_role(acting_employee_id) != "Management":
+            raise ValueError(
+                "Only management can update employees"
+            )
     employee = Employee.objects.select_for_update().get(
         employee_id=employee_id
     )
@@ -165,6 +262,13 @@ def update_employee(
             "Email address is already in use by another employee"
         )
     old_email = employee.email.strip().lower()
+    if old_email != email:
+        if User.objects.filter(
+            username__iexact=email
+        ).exists():
+            raise ValueError(
+                "Email address is already associated with a login account"
+            )
     employee.first = first
     employee.last = last
     employee.email = email
@@ -178,7 +282,12 @@ def update_employee(
             email=email
         )
     if role:
-        set_employee_role(employee_id, role)
+        set_employee_role(
+            employee_id,
+            role,
+            acting_employee_id
+        )
+
     return employee_id
 
 @transaction.atomic
@@ -213,6 +322,57 @@ def register_employee(first, last, email, phone, password):
         password=password
     )
     return employee.employee_id
+
+#delete employees without associated records
+@transaction.atomic
+def delete_employee(employee_id, acting_employee_id):
+    lock_employee_records()
+    #verify management permissions
+    if get_employee_role(acting_employee_id) != "Management":
+        raise ValueError(
+            "Only management can delete employees"
+        )
+    employee = get_employee(employee_id)
+    #prevent managers from deleting themselves
+    if employee_id == acting_employee_id:
+        raise ValueError(
+            "You cannot delete your own account"
+        )
+    current_role = get_employee_role(employee_id)
+    #prevent deletion of the last manager
+    if current_role == "Management":
+        ensure_another_manager(employee_id)
+    #retrieve all associated database records
+    associations = get_employee_associations(employee_id)
+    if associations:
+        raise ValueError(
+            "Cannot delete employee because they are "
+            "associated with the following records: "
+            + "; ".join(associations)
+        )
+    #retrieve associated Django login account
+    login_accounts = User.objects.filter(
+        username__iexact=employee.email.strip().lower()
+    )
+    #protect Django administrative accounts
+    if login_accounts.filter(is_superuser=True).exists():
+        raise ValueError(
+            "Cannot delete a Django administrator account"
+        )
+    if login_accounts.filter(is_staff=True).exists():
+        raise ValueError(
+            "Cannot delete a Django staff account"
+        )
+    #remove the employee role
+    if current_role is not None:
+        ROLE_MODELS[current_role].objects.filter(
+            employee_id=employee_id
+        ).delete()
+    #remove the employee
+    employee.delete()
+    #remove the associated login account
+    login_accounts.delete()
+    return employee_id
 
 #CUSTOMER SERVICES
 def get_customers():
@@ -692,7 +852,6 @@ def delete_ingredient(ingredient_id):
         ingredient_id=ingredient_id
     ).delete()
     return deleted
-
 def get_ingredient_suppliers(ingredient_id):
     return list(
         Supplies.objects.filter(
@@ -704,18 +863,15 @@ def get_ingredient_suppliers(ingredient_id):
             "supplier__email"
         )
     )
-
 # INVENTORY SERVICES
 def get_inventory():
     return call_procedure(
         "GetInventory"
     )
-
 def get_low_stock():
     return call_procedure(
         "GetLowStockIngredients"
     )
-
 def restock_ingredient(ingredient_id, quantity):
     return call_procedure(
         "RestockIngredient",
@@ -724,7 +880,6 @@ def restock_ingredient(ingredient_id, quantity):
             quantity
         ]
     )
-
 @transaction.atomic
 def update_inventory(
     inventory_id,
@@ -760,7 +915,6 @@ def update_inventory(
     inventory.employee_id = employee_id
     inventory.save()
     return inventory.inventory_id
-
 def get_out_of_stock():
     return list(
         InventoryEntry.objects.filter(
@@ -772,7 +926,6 @@ def get_out_of_stock():
             "quantity_on_hand"
         )
     )
-
 # SUPPLIER SERVICES
 def get_suppliers():
     return list(
@@ -780,7 +933,6 @@ def get_suppliers():
         .order_by("name")
         .values()
     )
-
 @transaction.atomic
 def create_supplier(
     name,
@@ -803,7 +955,6 @@ def create_supplier(
             address=address
         )
     return supplier.supplier_id
-
 def update_supplier(
     supplier_id,
     name,
@@ -817,14 +968,12 @@ def update_supplier(
         phone=phone,
         email=email
     )
-
 def get_supplier_addresses(supplier_id):
     return list(
         SupplierAddress.objects.filter(
             supplier_id=supplier_id
         ).values()
     )
-
 def add_supplier_ingredient(
     supplier_id,
     ingredient_id
@@ -835,13 +984,11 @@ def add_supplier_ingredient(
         supplier_id=supplier_id,
         ingredient_id=ingredient_id
     )
-
 def get_supplier_ingredients(supplier_id):
     return call_procedure(
         "GetSupplierIngredients",
         [supplier_id]
     )
-
 def get_supplier(supplier_id):
     supplier =  Supplier.objects.get(
         supplier_id=supplier_id
@@ -866,7 +1013,6 @@ def get_supplier(supplier_id):
             )
         ),
     }
-
 @transaction.atomic
 def delete_supplier(supplier_id):
     SupplierAddress.objects.filter(
@@ -879,7 +1025,6 @@ def delete_supplier(supplier_id):
         supplier_id=supplier_id
     ).delete()
     return deleted
-
 def add_supplier_address(supplier_id, address):
     Supplier.objects.get(supplier_id=supplier_id)
     address = address.strip()
@@ -905,21 +1050,18 @@ def remove_supplier_address(supplier_id, address):
         address=address
     ).delete()
     return deleted
-
 def remove_supplier_ingredient(supplier_id, ingredient_id):
     deleted, _ = Supplies.objects.filter(
         supplier_id=supplier_id,
         ingredient_id=ingredient_id
     ).delete()
     return deleted 
-
 # DASHBOARD AND REPORTING SERVICES
 def get_dashboard_statistics():
     result = call_procedure(
         "GetDashboardStatistics"
     )
     return result[0] if result else {}
-
 def get_daily_sales(date=None):
     if date is None:
         date = timezone.localdate()
@@ -928,7 +1070,6 @@ def get_daily_sales(date=None):
         [date]
     )
     return result[0] if result else {}
-
 def get_dashboard():
     return {
         "statistics": get_dashboard_statistics(),

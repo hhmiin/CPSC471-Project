@@ -564,10 +564,10 @@ def get_incoming_orders():
         "GetIncomingOrders"
     )
 
-def start_order(order_id):
+def start_order(order_id, boh_employee_id):
     return call_procedure(
         "DeductInventory",
-        [order_id]
+        [order_id, boh_employee_id]
     )
 
 @transaction.atomic

@@ -514,7 +514,10 @@ def incoming_orders_view(request):
 @require_http_methods(["POST"])
 @boh_required
 def start_order_view(request, order_id):
-    services.start_order(order_id)
+    services.start_order(
+        order_id,
+        request.employee_id
+    )
     return success_response(
         message="Order started and inventory deducted"
     )
@@ -536,7 +539,7 @@ def order_status_view(request, order_id):
         new_status == "In Progress"
         and order.order_status == "Pending"
     ):
-        services.start_order(order_id)
+        services.start_order(order_id, request.employee_id)
     else:
         services.update_order_status(
             order_id=order_id,

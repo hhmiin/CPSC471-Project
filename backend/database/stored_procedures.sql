@@ -94,6 +94,22 @@ CREATE PROCEDURE UpdateOrderStatus(
     IN p_status VARCHAR(30)
 )
 BEGIN
+    DECLARE v_status VARCHAR(30) DEFAULT NULL;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+    START TRANSACTION;
+    SELECT Order_Status
+    INTO v_status
+    FROM `order`
+    WHERE Order_ID = p_order_id
+    FOR UPDATE;
+    IF v_status IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Order does not exist';
+    END IF;
     IF p_status IS NULL OR p_status NOT IN (
         'Pending',
         'In Progress',
@@ -104,9 +120,23 @@ BEGIN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Invalid order status';
     END IF;
-    UPDATE `ORDER`
+    IF v_status <> p_status AND NOT (
+        (v_status = 'Pending' AND p_status = 'Cancelled')
+        OR
+        (v_status = 'In Progress' AND p_status = 'Ready')
+        OR
+        (v_status = 'Ready' AND p_status IN (
+            'Completed', 'In Progress'
+        ))
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Invalid order status transition';
+    END IF;
+
+    UPDATE `order`
     SET Order_Status = p_status
     WHERE Order_ID = p_order_id;
+    COMMIT;
 END$$
 
 -- 4) get order details
@@ -367,20 +397,29 @@ BEGIN
     ORDER BY i.Name;
 END$$
 
--- 13)deduct inventory for an order
+-- 13) deduct inventory
 DROP PROCEDURE IF EXISTS DeductInventory$$
 CREATE PROCEDURE DeductInventory(
-    IN p_order_id INT
+    IN p_order_id INT,
+    IN p_boh_employee_id INT
 )
 BEGIN
     DECLARE v_status VARCHAR(30) DEFAULT NULL;
+    DECLARE v_required_count INT;
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
         ROLLBACK;
         RESIGNAL;
     END;
     START TRANSACTION;
-
+    IF NOT EXISTS (
+        SELECT 1
+        FROM BOH
+        WHERE Employee_ID = p_boh_employee_id
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Invalid BOH employee';
+    END IF;
     SELECT Order_Status
     INTO v_status
     FROM `ORDER`
@@ -437,6 +476,12 @@ BEGIN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Insufficient inventory for this order';
     END IF;
+    SELECT COUNT(DISTINCT r.Ingredient_ID)
+    INTO v_required_count
+    FROM ORDER_ITEM oi
+    JOIN REQUIRES r
+        ON oi.Menu_Item_ID = r.Menu_Item_ID
+    WHERE oi.Order_ID = p_order_id;
     UPDATE INVENTORY_ENTRY inv
     JOIN (
         SELECT
@@ -454,9 +499,15 @@ BEGIN
     SET
         inv.Quantity_On_Hand =
             inv.Quantity_On_Hand - required_stock.Total_Required,
-        inv.Last_Updated = NOW();
+        inv.Last_Updated = NOW()
+    WHERE inv.Quantity_On_Hand >= required_stock.Total_Required;
+    IF ROW_COUNT() <> v_required_count THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Insufficient inventory for this order';
+    END IF;
     UPDATE `ORDER`
-    SET Order_Status = 'In Progress'
+    SET Order_Status = 'In Progress',
+        BOH_Employee_ID = p_boh_employee_id
     WHERE Order_ID = p_order_id;
     COMMIT;
 END$$

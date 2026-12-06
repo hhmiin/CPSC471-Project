@@ -480,3 +480,14 @@ class SupplierTests(SimpleTestCase):
         request.session = {"employee_id": 3}
         response = views.supplier_detail(request, 1)
         self.assertEqual(response.status_code, 403)
+
+#order service test
+class OrderServiceTests(SimpleTestCase):
+    @patch("restaurant.services.call_procedure")
+    def test_start_order(self, mock_procedure):
+        from restaurant.services import start_order
+        start_order(1, 3)
+        mock_procedure.assert_called_once_with(
+            "DeductInventory",
+            [1, 3]
+        )

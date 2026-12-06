@@ -183,7 +183,7 @@ def update_employee(
 
 @transaction.atomic
 def register_employee(first, last, email, phone, password):
-    first = first.strip():
+    first = first.strip()
     last = last.strip()
     email = email.strip().lower()
     if not first or not last or not email or not password:

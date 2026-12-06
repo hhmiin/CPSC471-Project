@@ -26,40 +26,20 @@
 
         <!-- main content differs by page -->
         <main class="flex-1 flex flex-col max-w-6xl w-full mx-auto px-4 pt-10 pb-5 gap-1">
-                <div class="flex-1 grid grid-cols-[7fr_3fr] w-full outline-dotted outline-1 px-4 py-4 rounded gap-10 overflow-y-scroll">
+                <div class="flex-1 grid grid-cols-1 w-full outline-dotted outline-1 px-4 py-4 rounded gap-10 overflow-y-scroll">
                     <!--left side of menu = food-->
                     <div id="foodMenu" class="flex flex-col px-2 py-2 text-left outline-dotted outline-1">
-                        <p class="text-3xl font-bold">Menu</p>
-                        <!-- add new for each item, as many as needed-->
-                        <div class="menu-item w-full px-2 py-2 border-b border-[#2D3F52]">
-                            <label class="font-semibold block">Burger</label>
-                            $<span class="price text-sm">4.99</span> <!--spans allow items to be editable-->
-                            <span class="desc text-sm">description here</span>
-                        </div>
-                        <div class="menu-item w-full px-2 py-2 border-b border-[#2D3F52]">
-                            <label class="font-semibold block">Fries</label>
-                            $<span class="price text-sm">2.99</span>
-                            <span class="desc text-sm">description here</span>
-                        </div>
+                        <p class="text-3xl font-bold">Menu</p>       
                     </div>
-
-                    <!--right side of menu = drinks - structured slightly differently!!!-->
-                    <div class="flex flex-col px-2 py-2 text-right outline-dotted outline-1">
-                        <p class="text-2xl font-bold">Drinks</p>
-                        <!--add new for each item, as many as needed-->
-                        <div class="menu-item w-full px-2 py-2 border-b border-[#2D3F52]">
-                            <label class="font-semibold block">Sparkling Lemonade</label>
-                            <p>$<span class="price text-sm">3.99</span></p>
-                            <span class="desc text-sm">description here</span>
-                        </div>
 
                     </div>
                 </div>
+                <p id="menuMessage" class="text-sm"></p>
                 <div class="flex w-full justify-end gap-3">
                     <!--edit, save, and add menu item buttons-->
                     <button id="editBtn" onclick="editMenu()" class="px-4 py-1 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Edit</button>
                     <button id="saveBtn" onclick="saveMenu()" class="hidden px-4 py-1 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Save</button>
-                    <button id="addBtn" onclick="" class="hidden px-4 py-1 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Add</button>
+                    <button id="addBtn" onclick="addMenuItem()" class="hidden px-4 py-1 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Add</button>
                 </div>
         </main>
 
@@ -68,46 +48,204 @@
             &copy; 2026 Resturant Operations Management System
         </footer>
 
-        <!--some javascript functionalities-->
         <script>
-            // function to edit menu items when button clicked
-            function editMenu() {
-                const items = document.querySelectorAll(".menu-item");
+            // read a cookie by name, django puts the CRSF token in "csrftoken"
+            function getCookie(name){
+                const match = document.cookie.match(new RegExp("(^|; )" + name + "=([^;]*)"));
+                return match ? decodeURIComponent(match[2]) : null;
+            }
 
-                items.forEach(item => {
-                    const name = item.querySelector("label");
-                    const price = item.querySelector(".price");
-                    const desc = item.querySelector(".desc");
+            // show a message above the buttons: red for errors, green for success
+            function showMessage(text, isError) {
+                const message = document.getElementById("menuMessage");
+                message.textContent = text;
+                message.className = isError ? "text-sm text-red-700" : "text-sm text-green-700";
+            }
 
-                    name.innerHTML = `<input type="text" value="${name.textContent}" class="border rounded px-1 w-full font-semibold">`;
-                    price.innerHTML = `<input type="number" step="0.01" value="${price.textContent}" class="border rounded px-1 w-20">`;
-                    desc.innerHTML = `<input type="text" value="${desc.textContent}" class="border rounded px-1 w-full">`;
+            // turn a failed response into a readable message
+            function errorFor(response, result) {
+                if (response.status === 401) return "Please log in to use this page.";
+                if (response.status === 403) return "Only Management can change the menu.";
+                return result.error || "Something went wrong.";
+            }
+
+            // send JSON to the backend; returns an error message, or null if it worked
+            async function sendJson(method, url, body) {
+                try {
+                    const response = await fetch(url, {
+                        method: method,
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-CSRFToken": getCookie("csrftoken")
+                        },
+                        body: JSON.stringify(body)
+                    });
+                    if (response.ok) return null;
+                    const result = await response.json();
+                    return errorFor(response, result);
+                } catch (error) {
+                    return "Could not reach the server.";
+                }
+            }
+        
+        // menu
+
+        // load every menu item from the backend and shows it
+        async function loadMenu() {
+                const response = await fetch("/api/menu/");
+                const result = await response.json();
+                if (!response.ok) {
+                    showMessage(errorFor(response, result), true);
+                    return;
+                }
+                document.querySelectorAll(".menu-item").forEach(item => item.remove());
+                const menu = document.getElementById("foodMenu");
+                result.data.forEach(item => {
+                    const card = document.createElement("div");
+                    card.className = "menu-item w-full px-2 py-2 border-b border-[#2D3F52]";
+                    // remember the original values, so Save only sends what changed
+                    card.dataset.id = item.menu_item_id;
+                    card.dataset.name = item.name;
+                    card.dataset.price = Number(item.price).toFixed(2);
+                    card.dataset.description = item.description || "";
+                    card.dataset.available = item.availability ? "true" : "false";
+
+                    const name = document.createElement("label");
+                    name.className = "font-semibold block";
+                    name.textContent = item.name;
+
+                    const price = document.createElement("span");
+                    price.className = "price text-sm";
+                    price.textContent = card.dataset.price;
+
+                    const description = document.createElement("span");
+                    description.className = "desc text-sm";
+                    description.textContent = card.dataset.description;
+
+                    card.append(name, "$", price, " ", description);
+
+                    // greyed out with a red tag when it can't be ordered
+                    if (!item.availability) {
+                        card.classList.add("opacity-60");
+                        const tag = document.createElement("p");
+                        tag.className = "status text-xs font-semibold text-red-700";
+                        tag.textContent = "Unavailable";
+                        card.append(tag);
+                    }
+                    menu.appendChild(card);
                 });
+            }
 
+            // a text or number box holding a value
+            function makeInput(type, value, widthClass) {
+                const input = document.createElement("input");
+                input.type = type;
+                input.value = value;
+                input.className = "border rounded px-1 bg-white text-slate-800 " + widthClass;
+                if (type === "number") {
+                    input.min = "0";
+                    input.step = "0.01";
+                }
+                return input;
+            }
+
+            // a checkbox to mark an item available or unavailable
+            function makeAvailableBox(isAvailable) {
+                const box = document.createElement("div");
+                box.className = "avail text-sm mt-1";
+                const checkbox = document.createElement("input");
+                checkbox.type = "checkbox";
+                checkbox.checked = isAvailable;
+                box.append(checkbox, " Available");
+                return box;
+            }
+
+            // switch every item to edit mode
+            function editMenu() {
+                document.querySelectorAll(".menu-item").forEach(item => {
+                    item.classList.remove("opacity-60");
+                    const status = item.querySelector(".status");
+                    if (status) status.remove();
+                    item.querySelector("label").replaceChildren(makeInput("text", item.dataset.name, "w-full font-semibold"));
+                    item.querySelector(".price").replaceChildren(makeInput("number", item.dataset.price, "w-20"));
+                    item.querySelector(".desc").replaceChildren(makeInput("text", item.dataset.description, "w-full"));
+                    item.append(makeAvailableBox(item.dataset.available === "true"));
+                });
+                showMessage("", false);
                 document.getElementById("editBtn").classList.add("hidden");
                 document.getElementById("saveBtn").classList.remove("hidden");
                 document.getElementById("addBtn").classList.remove("hidden");
             }
 
-            // function to save menu items when button clicked - pass to database
-            function saveMenu() {
-                const items = document.querySelectorAll(".menu-item");
+            // add an empty item to fill in (saved when Save is clicked)
+            function addMenuItem() {
+                const card = document.createElement("div");
+                card.className = "menu-item w-full px-2 py-2 border-b border-[#2D3F52] bg-white";
+                card.dataset.new = "true";
 
-                items.forEach(item => {
-                    const name = item.querySelector("label");
-                    const price = item.querySelector(".price");
-                    const desc = item.querySelector(".desc");
+                const name = document.createElement("label");
+                name.className = "font-semibold block";
+                name.append(makeInput("text", "", "w-full font-semibold"));
+                name.querySelector("input").placeholder = "name";
 
-                    name.innerHTML = name.querySelector("input").value;
-                    price.innerHTML = price.querySelector("input").value;
-                    desc.innerHTML = desc.querySelector("input").value;
-                });
+                const price = document.createElement("span");
+                price.className = "price text-sm";
+                price.append(makeInput("number", "", "w-20"));
+
+                const description = document.createElement("span");
+                description.className = "desc text-sm";
+                description.append(makeInput("text", "", "w-full"));
+                description.querySelector("input").placeholder = "description";
+
+                card.append(name, "$", price, " ", description, makeAvailableBox(true));
+                document.getElementById("foodMenu").appendChild(card);
+            }
+
+            // send only the changes to the backend, then reload from the database
+            async function saveMenu() {
+                const errors = [];
+                for (const item of document.querySelectorAll(".menu-item")) {
+                    const name = item.querySelector("label input").value.trim();
+                    const price = item.querySelector(".price input").value;
+                    const description = item.querySelector(".desc input").value.trim();
+                    const available = item.querySelector(".avail input").checked;
+
+                    if (item.dataset.new && !name && price === "" && !description) continue; // empty new item: skip
+                    if (!name || price === "") {
+                        errors.push(`${name || item.dataset.name || "New item"}: name and price are required`);
+                        continue;
+                    }
+                    const body = { name: name, price: price, description: description, availability: available };
+
+                    if (item.dataset.new) {
+                        const error = await sendJson("POST", "/api/menu/", body);
+                        if (error) errors.push(`${name}: ${error}`);
+                        continue;
+                    }
+
+                    const changed = name !== item.dataset.name
+                        || Number(price).toFixed(2) !== item.dataset.price
+                        || description !== item.dataset.description
+                        || String(available) !== item.dataset.available;
+                    if (changed) {
+                        const error = await sendJson("PUT", `/api/menu/${item.dataset.id}/`, body);
+                        if (error) errors.push(`${item.dataset.name}: ${error}`);
+                    }
+                }
 
                 document.getElementById("editBtn").classList.remove("hidden");
                 document.getElementById("saveBtn").classList.add("hidden");
                 document.getElementById("addBtn").classList.add("hidden");
+                await loadMenu();
+                if (errors.length > 0) {
+                    showMessage(errors.join(" | "), true);
+                } else {
+                    showMessage("Changes saved.", false);
+                }
             }
-        </script>
 
+            // fill the menu when the page opens
+            loadMenu();
+        </script>
     </body>
 </html>

@@ -154,7 +154,7 @@ def signup_view(request):
     return success_response(
         data={"employee_id": employee_id},
         message=(
-            "Account created. A manager must assign your role beofre you can log in."
+            "Account created. A manager must assign your role before you can log in."
         ),
         status=201
     )

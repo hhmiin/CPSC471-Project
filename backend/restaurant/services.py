@@ -1,4 +1,5 @@
 from decimal import Decimal
+from django.contrib.auth.models import User
 from django.db import connection, transaction
 from django.db.models import F
 from django.utils import timezone
@@ -46,7 +47,16 @@ def call_procedure(procedure_name, params=None):
     
 #EMPLOYEE SERVICES
 def get_employees():
-    return list(Employee.objects.all().values())
+    employees = list(
+        Employee.objects.all()
+        .order_by("employee_id")
+        .values()
+    )
+    for employee in employees:
+        employee["role"] = get_employee_role(
+            employee["employee_id"]
+        )
+    return employees
 
 def get_employee(employee_id):
     return Employee.objects.get(
@@ -86,13 +96,123 @@ def create_employee(first, last, email, phone, role):
         Management.objects.create(employee=employee)
     return employee.employee_id
 
-def update_employee(employee_id, email, phone):
-    return Employee.objects.filter(
+ROLE_MODELS = {
+    "FOH": FOH,
+    "BOH": BOH,
+    "Management": Management
+}
+
+def employee_has_role_records(employee_id, role):
+    if role == "FOH":
+        return Seats.objects.filter(employee_id=employee_id).exists()
+    if role == "BOH":
+        return Order.objects.filter(boh_employee_id=employee_id).exists()
+    if role == "Management":
+        return(
+            MenuItem.obejects.filter(
+                employee_id=employee_id
+            ).exists() or
+            InventoryEntry.objects.filter(
+                employee_id=employee_id
+            ).exists()
+        )
+    return False
+
+@transaction.atomic
+def set_employee_role(employee_id, new_role):
+    if new_role not in ROLE_MODELS:
+        raise ValueError("Invalid employee role")
+    current_role = get_employee_role(employee_id)
+    if current_role == new_role:
+        return
+    if current_role is not None:
+        if employee_has_role_records(employee_id, current_role):
+            raise ValueError(
+                f"Cannot change role from {current_role} to "
+                f"{new_role} because the employee has "
+                f"existing records in the system"
+            )
+        ROLE_MODELS[current_role].objects.filter(
+            employee_id=employee_id
+        ).delete()
+    ROLE_MODELS[new_role].objects.create(
         employee_id=employee_id
-    ).update(
-        email=email,
-        phone=phone
     )
+
+@transaction.atomic
+def update_employee(
+    employee_id,
+    first,
+    last,
+    email,
+    phone,
+    role=None
+):
+    employee = Employee.objects.select_for_update().get(
+        employee_id=employee_id
+    )
+    first = first.strip()
+    last = last.strip()
+    email = email.strip().lower()
+    if not first or not last or not email:
+        raise ValueError(
+            "First name, last name, and email are required"
+        )
+    if Employee.objects.filter(
+        email__iexact=email
+    ).exclude(employee_id=employee_id).exists():
+        raise ValueError(
+            "Email address is already in use by another employee"
+        )
+    old_email = employee.email.strip().lower()
+    employee.first = first
+    employee.last = last
+    employee.email = email
+    employee.phone = phone
+    employee.save()
+    if old_email != email:
+       User.objects.filter(
+           username=old_email
+        ).update(
+            username=email,
+            email=email
+        )
+    if role:
+        set_employee_role(employee_id, role)
+    return employee_id
+
+@transaction.atomic
+def register_employee(first, last, email, phone, password):
+    first = first.strip():
+    last = last.strip()
+    email = email.strip().lower()
+    if not first or not last or not email or not password:
+        raise ValueError(
+            "First name, last name, email, and password are required"
+        )
+    if len(password) < 8:
+        raise ValueError(
+            "Password must be at least 8 characters long"
+        )
+    if(
+        Employee.objects.filter(email__iexact=email).exists() or
+        User.objects.filter(username__iexact=email).exists()
+    ):
+        raise ValueError(
+            "Email address is already in use by another employee"
+        )
+    employee = Employee.objects.create(
+        first=first,
+        last=last,
+        email=email,
+        phone=phone or None
+    )
+    User.objects.create_user(
+        username=email,
+        email=email,
+        password=password
+    )
+    return employee.employee_id
 
 #CUSTOMER SERVICES
 def get_customers():

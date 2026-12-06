@@ -38,12 +38,19 @@
                         <div id="employee-info" class="flex-col w-full h-full border overflow-y-scroll">
                             <span id="employeeHeader" class="grid grid-cols-6 font-semibold">ID <span>Role</span> <span>First Name</span> <span>Last Name</span> <span>Email</span> <span>Phone Number</span> <span id="actionsHeader" class="hidden">Actions</span></span>
                         </div>
-                         <!--suppliers-->
+                        <!--suppliers-->
                         <div id="supplier-info" hidden class="flex-col w-full h-full border overflow-y-scroll">
-                            <div class="grid grid-cols-4 font-semibold"> <span>ID</span> <span>Name</span> <span>Phone Number</span> <span>Email</span></div>
+                            <div id="supplierHeader" class="grid grid-cols-4 font-semibold">
+                                <span>ID</span>
+                                <span>Name</span>
+                                <span>Phone Number</span>
+                                <span>Email</span>
+                                <span id="supplierActionsHeader" class="hidden">Actions</span>
+                            </div>
                         </div>
                         <!--edit and delete buttons-->
                         <div class="flex w-full justify-end gap-3 mt-3">
+                            <button onclick="openAddSupplier()" id="addSupplierBtn" disabled class="hidden px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded disabled:opacity-50">Add Supplier</button>
                             <button onclick="editEntry()" id="editBtn" disabled class="px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded disabled:opacity-50">Edit</button>
                             <button onclick="startDelete()" id="deleteBtn" disabled class="px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded disabled:opacity-50">Delete</button>
                             <button onclick="cancelAction()" id="cancelBtn" class="hidden px-4 py-2 border border-[#2D3F52] text-[#2D3F52] text-sm shadow-sm rounded">Cancel</button>
@@ -53,16 +60,92 @@
                 </div>
             </div>
         </main>
+        <!--add supplier dialog-->
+        <dialog id="addSupplierDialog" class="fixed inset-0 m-auto w-full max-w-lg rounded-lg border border-[#567C8D] bg-[#F5EFEB] p-6 shadow-xl backdrop:bg-black/40">
+            <h2 class="text-xl font-semibold text-[#2D3F52] mb-4">
+                Add Supplier
+            </h2>
+            <form id="addSupplierForm" onsubmit="addSupplier(event)" class="flex flex-col gap-3">
+                <label for="supplierName" class="font-medium">Supplier Name *</label>
+                <input id="supplierName" type="text" required maxlength="100"
+                    class="border rounded p-2 bg-white">
+                <label for="supplierPhone" class="font-medium">Phone Number</label>
+                <input id="supplierPhone" type="tel" maxlength="20"
+                    class="border rounded p-2 bg-white">
+                <label for="supplierEmail" class="font-medium">Email</label>
+                <input id="supplierEmail" type="email" maxlength="100"
+                    class="border rounded p-2 bg-white">
+                <label for="supplierAddress" class="font-medium">Address *</label>
+                <input id="supplierAddress" type="text" required maxlength="255"
+                    class="border rounded p-2 bg-white">
+                <p id="supplierFormMessage" class="text-red-700 text-sm" role="status"></p>
+                <div class="flex justify-end gap-3 mt-3">
+                    <button type="button" onclick="closeAddSupplier()"
+                        class="px-4 py-2 border rounded text-[#2D3F52]">
+                        Cancel
+                    </button>
+                    <button type="submit" id="submitSupplierBtn"
+                        class="px-4 py-2 bg-[#567C8D] text-white rounded disabled:opacity-50">
+                        Add Supplier
+                    </button>
+                </div>
+            </form>
+        </dialog>
+        <!--supplier details dialog-->
+        <dialog id="supplierDetailsDialog" class="fixed inset-0 m-auto w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-lg border border-[#567C8D] bg-[#F5EFEB] p-6 shadow-xl backdrop:bg-black/40">
+            <h2 id="supplierDetailsTitle" class="text-xl font-semibold text-[#2D3F52] mb-4">Supplier Details</h2>
+            <p id="supplierDetailsContact" class="text-sm text-[#2D3F52] mb-4 whitespace-pre-line"></p>
+            <!--supplier addresses-->
+            <section class="border rounded p-3 mb-4">
+                <h3 class="font-semibold mb-3">Addresses</h3>
+                <div id="supplierAddressList" class="flex flex-col gap-2"></div>
+                <form onsubmit="addSupplierAddress(event)" class="flex gap-2 mt-3">
+                    <input id="newSupplierAddress" type="text" required maxlength="255"
+                        placeholder="Enter new address"
+                        aria-label="New supplier address"
+                        class="flex-1 min-w-0 border rounded p-2 bg-white">
+                    <button type="submit"
+                        class="supplier-detail-action px-4 py-2 bg-[#567C8D] text-white rounded disabled:opacity-50">
+                        Add
+                    </button>
+                </form>
+                <p class="text-xs text-[#567C8D] mt-2">
+                    A supplier must have at least one address.
+                </p>
+            </section>
+            <!--associated ingredients-->
+            <section class="border rounded p-3 mb-4">
+                <h3 class="font-semibold mb-3">Supplied Ingredients</h3>
+                <div id="supplierIngredientList" class="flex flex-col gap-2"></div>
+                <form onsubmit="linkSupplierIngredient(event)" class="flex gap-2 mt-3">
+                    <select id="supplierIngredientSelect" required
+                        aria-label="Ingredient to associate"
+                        class="flex-1 min-w-0 border rounded p-2 bg-white">
+                    </select>
+                    <button type="submit"
+                        class="supplier-detail-action px-4 py-2 bg-[#567C8D] text-white rounded disabled:opacity-50">
+                        Link
+                    </button>
+                </form>
+            </section>
+            <p id="supplierDetailsMessage" class="text-sm whitespace-pre-line" role="status"></p>
+            <div class="flex justify-end mt-4">
+                <button onclick="closeSupplierDetails()" id="closeSupplierDetailsBtn"
+                    class="px-4 py-2 bg-[#567C8D] text-white rounded disabled:opacity-50">
+                    Close
+                </button>
+            </div>
+        </dialog>
         <!-- footer later goes into base.html?? -->
         <footer class="bg-[#F5EFEB] border-t border-slate-200 py-6 text-center text-sm text-[#2D3F52]">
             &copy; 2026 Restaurant Operations Management System
         </footer>
-
         <script>
             let currentEmployee = null;
             let editing = false;
             let saving = false;
             let deleting = false;
+            let selectedSupplierId = null;
             //display success and error messages
             function showMessage(text, isError = false) {
                 const message = document.getElementById("message");
@@ -106,9 +189,9 @@
             //create rows for each employee or supplier in the database
             function createRow(record, isEmployee) {
                 const row = document.createElement("div");
-                    row.className = isEmployee
+                row.className = isEmployee
                     ? `e-rows grid ${deleting ? "grid-cols-7" : "grid-cols-6"} w-full`
-                    : "s-rows grid grid-cols-4 w-full";
+                    : `s-rows grid ${deleting ? "grid-cols-5" : "grid-cols-4"} w-full`;
 
                 const fields = isEmployee
                     ? ["employee_id", "role", "first", "last", "email", "phone"]
@@ -116,7 +199,6 @@
                 const classes = isEmployee
                     ? ["id-entry", "role-entry", "name-entry", "lastN-entry", "email-entry", "phone-entry"]
                     : ["id-entry", "name-entry", "phone-entry", "email-entry"];
-
                 row.dataset.original = JSON.stringify(record);
                 fields.forEach((field, index) => {
                     const cell = document.createElement("span");
@@ -126,7 +208,16 @@
                     cell.textContent = field === "role"
                         ? record[field] || "Unassigned"
                         : record[field] ?? "";
-                    cell.title = cell.textContent;
+                        cell.title = cell.textContent;
+                    //click supplier name to view details
+                    if (!isEmployee && field === "name" && !deleting) {
+                        const detailsBtn = document.createElement("button");
+                        detailsBtn.textContent = record.name;
+                        detailsBtn.className = "supplier-details-btn text-[#567C8D] underline hover:text-[#2D3F52] text-left truncate w-full";
+                        detailsBtn.title = "View supplier addresses and ingredients";
+                        detailsBtn.onclick = () => openSupplierDetails(record.supplier_id);
+                        cell.replaceChildren(detailsBtn);
+                    }
                     row.appendChild(cell);
                 });
                 //add delete button for employee records
@@ -143,7 +234,19 @@
                     deleteBtn.disabled =
                         deleteBtn.dataset.self === "true" || editing || saving;
                     deleteBtn.onclick = () => deleteEmployee(record);
-                    actionCell.appendChild(deleteBtn);
+                                        actionCell.appendChild(deleteBtn);
+                    row.appendChild(actionCell);
+                }
+                //supplier action buttons
+                if (!isEmployee && deleting) {
+                    const actionCell = document.createElement("div");
+                    actionCell.className = "flex items-center justify-center px-2 py-1.5 border border-[#2D3F52]/70";
+                    const actionBtn = document.createElement("button");
+                    actionBtn.textContent = "Delete";
+                    actionBtn.className = "supplier-delete-btn px-3 py-1 bg-red-600 text-white text-sm rounded hover:bg-red-700 disabled:opacity-50";
+                    actionBtn.onclick = () => deleteSupplier(record);
+                    actionBtn.disabled = editing || saving;
+                    actionCell.appendChild(actionBtn);
                     row.appendChild(actionCell);
                 }
                 return row;
@@ -195,12 +298,14 @@
             }
 
             //update button states while editing or saving
-                        //update button states
             function updateButtons() {
                 const isEmpTable =
-                !document.getElementById("employee-info").hidden;
+                    !document.getElementById("employee-info").hidden;
+                //display add supplier button only on the supplier tab
+                document.getElementById("addSupplierBtn").classList.toggle("hidden", isEmpTable || editing || deleting);
+                document.getElementById("addSupplierBtn").disabled = saving || !currentEmployee;
                 document.getElementById("editBtn").classList.toggle("hidden", editing || deleting);
-                document.getElementById("deleteBtn").classList.toggle("hidden", editing || deleting || !isEmpTable);
+                document.getElementById("deleteBtn").classList.toggle("hidden", editing || deleting);
                 document.getElementById("saveBtn").classList.toggle("hidden", !editing);
                 document.getElementById("cancelBtn").classList.toggle("hidden", !editing && !deleting);
                 document.getElementById("editBtn").disabled = saving || !currentEmployee;
@@ -219,6 +324,11 @@
                         !currentEmployee ||
                         button.dataset.self === "true";
                 });
+                //update supplier action buttons
+                document.querySelectorAll(".supplier-delete-btn").forEach(button => {
+                    button.disabled = !deleting || editing || saving || !currentEmployee;});
+                document.querySelectorAll(".supplier-details-btn").forEach(button => {
+                    button.disabled = deleting || editing || saving || !currentEmployee;});
             }
             //edit employee or supplier entries
             function editEntry() {
@@ -253,7 +363,6 @@
                                 }
                                 input.add(option);
                             });
-
                             input.value = original.role || "";
                             //managers are prevented from changing their own roles
                             input.disabled = original.employee_id === currentEmployee.employee_id;
@@ -265,7 +374,6 @@
                                 : field === "phone"
                                     ? "tel"
                                     : "text";
-
                             input.value = original[field] ?? "";
                             const maxLengths = {
                                 first: 50,
@@ -326,11 +434,7 @@
                         const field = cell.dataset.field;
                         const value = input.value.trim();
                         //validate required fields
-                        if (
-                            (
-                                ["first", "last", "name"].includes(field) ||
-                                (isEmpTable && field === "email")
-                            ) && !value
+                        if ((["first", "last", "name"].includes(field) || (isEmpTable && field === "email")) && !value
                         ) {
                             showMessage("Required fields cannot be empty.", true);
                             return;
@@ -380,7 +484,6 @@
                         const url = isEmpTable
                             ? `/api/employees/${change.id}/`
                             : `/api/suppliers/${change.id}/`;
-
                         await apiRequest(url, "PUT", change.data);
                         saved++;
                     }
@@ -398,12 +501,7 @@
                     }
                     editing = false;
                     if (errors.length) {
-                        showMessage(
-                            `${saved} record(s) saved. ` +
-                            errors.join("; ") +
-                            ". Please re-enter failed changes.",
-                            true
-                        );
+                        showMessage(`${saved} record(s) saved. ` + errors.join("; ") + ". Please re-enter failed changes.", true);
                     }
                     else {
                         showMessage(`${saved} record(s) saved successfully.`);
@@ -436,16 +534,31 @@
                 updateEmployeeHeader();
                 updateButtons();
             }
+            //rebuild supplier rows using the current mode
+             function refreshSupplierRows() {
+                document.querySelectorAll(".s-rows").forEach(row => {
+                    const original = JSON.parse(row.dataset.original);
+                    row.replaceWith(createRow(original, false));});
+                const header = document.getElementById("supplierHeader");
+                header.classList.toggle("grid-cols-4", !deleting);
+                header.classList.toggle("grid-cols-5", deleting);
+                document.getElementById("supplierActionsHeader").classList.toggle("hidden", !deleting);
+                updateButtons();
+            }
             //enter deletion mode
             function startDelete() {
                 if (!currentEmployee || editing || deleting || saving) {
                     return;
                 }
-
                 deleting = true;
-                refreshEmployeeRows();
-
-                showMessage("Select an employee to delete.");
+                if (!document.getElementById("employee-info").hidden) {
+                    refreshEmployeeRows();
+                    showMessage("Select an employee to delete.");
+                }
+                else {
+                    refreshSupplierRows();
+                    showMessage("Select a supplier to delete.");
+                }
             }
             //exit deletion mode
             function cancelDelete() {
@@ -453,8 +566,10 @@
                     return;
                 }
                 deleting = false;
-                refreshEmployeeRows();
-
+                if (!document.getElementById("employee-info").hidden) {
+                    refreshEmployeeRows();}
+                else {
+                    refreshSupplierRows();}
                 showMessage("");
             }
             //cancel the current operation
@@ -476,42 +591,27 @@
                     return;
                 }
                 //confirm employee deletion
-                const confirmed = window.confirm(
-                    `Are you sure you want to delete ${employee.first} ${employee.last} ` +
-                    `(Employee #${employee.employee_id})?\n\n` +
-                    "This action cannot be undone."
-                );
+                const confirmed = window.confirm(`Are you sure you want to delete ${employee.first} ${employee.last} ` + `(Employee #${employee.employee_id})?\n\n` + "This action cannot be undone.");
                 if (!confirmed) {
                     return;
                 }
                 saving = true;
                 updateButtons();
                 try {
-                    await apiRequest(
-                        `/api/employees/${employee.employee_id}/`,
-                        "DELETE"
-                    );
-                    showMessage(
-                        `${employee.first} ${employee.last} was deleted successfully.`
-                    );
+                    await apiRequest(`/api/employees/${employee.employee_id}/`,"DELETE");
+                    showMessage(`${employee.first} ${employee.last} was deleted successfully.`);
                     //reload employees after successful deletion
                     try {
                         await loadEmployees();
                     }
                     catch (error) {
-                        showMessage(
-                            "Employee deleted, but the list could not be refreshed. Please refresh the page.",
-                            true
-                        );
+                        showMessage("Employee deleted, but the list could not be refreshed. Please refresh the page.", true);
                     }
                 }
                 catch (error) {
                     //display associated database records
                     const message = error.message
-                        .replace(
-                            "following records: ",
-                            "following records:\n• "
-                        )
+                        .replace("following records: ", "following records:\n• ")
                         .replaceAll("; ", "\n• ");
                     showMessage(message, true);
                 }
@@ -520,6 +620,280 @@
                     updateButtons();
                 }
             }
+            //open the add supplier dialog
+            function openAddSupplier() {
+                if (!currentEmployee || editing || deleting || saving) {
+                    return;
+                }
+                document.getElementById("addSupplierForm").reset();
+                document.getElementById("supplierFormMessage").textContent = "";
+                document.getElementById("addSupplierDialog").showModal();
+            }
+
+            //close the add supplier dialog
+            function closeAddSupplier() {
+                if (!saving) {
+                    document.getElementById("addSupplierDialog").close();
+                }
+            }
+            //create a supplier in the database
+            async function addSupplier(event) {
+                event.preventDefault();
+                if (!currentEmployee || saving || editing || deleting) {
+                    return;
+                }
+                const name = document.getElementById("supplierName").value.trim();
+                const phone = document.getElementById("supplierPhone").value.trim();
+                const email = document.getElementById("supplierEmail").value.trim();
+                const address = document.getElementById("supplierAddress").value.trim();
+                const message = document.getElementById("supplierFormMessage");
+                //validate required fields
+                if (!name || !address) {
+                    message.textContent = "Supplier name and address are required.";
+                    return;
+                }
+                saving = true;
+                updateButtons();
+                document.getElementById("submitSupplierBtn").disabled = true;
+                message.textContent = "";
+                try {
+                    await apiRequest("/api/suppliers/", "POST", {name: name, phone: phone || null, email: email || null, addresses: [address]});
+                    document.getElementById("addSupplierDialog").close();
+                    //reload supplier records
+                    try {
+                        await loadSuppliers();
+                        showMessage("Supplier added successfully.");
+                    }
+                    catch (error) {
+                        showMessage("Supplier added. Please refresh the page.",true);
+                    }}
+                catch (error) {message.textContent = error.message;}
+                finally {
+                    saving = false;
+                    document.getElementById("submitSupplierBtn").disabled = false;
+                    updateButtons();
+                }}
+            //display messages inside supplier details
+            function showSupplierDetailsMessage(text, isError = false) {
+                const message = document.getElementById("supplierDetailsMessage");
+                message.textContent = text;
+                message.className = isError
+                    ? "text-red-700 text-sm whitespace-pre-line"
+                    : "text-[#2D3F52] text-sm whitespace-pre-line";
+            }
+            //disable supplier detail actions during requests
+            function updateSupplierDetailsButtons() {
+                document.querySelectorAll(".supplier-detail-action").forEach(button => {
+                    button.disabled =
+                        saving || button.dataset.locked === "true";
+                });
+                document.getElementById("closeSupplierDetailsBtn").disabled = saving;}
+
+            //create a row for an address or ingredient
+            function createSupplierDetailRow(text, onRemove, locked = false) {
+                const row = document.createElement("div");
+                row.className = "flex items-center justify-between gap-3 border-b pb-2";
+                const label = document.createElement("span");
+                label.textContent = text;
+                label.className = "break-words min-w-0";
+                const button = document.createElement("button");
+                button.type = "button";
+                button.textContent = "Remove";
+                button.className = "supplier-detail-action px-3 py-1 bg-red-600 text-white text-sm rounded disabled:opacity-50";
+                button.dataset.locked = String(locked);
+                button.disabled = locked || saving;
+                button.onclick = onRemove;
+                row.appendChild(label);
+                row.appendChild(button);
+                return row;
+            }
+            //load selected supplier details
+            async function loadSupplierDetails() {
+                const supplier = await apiRequest(`/api/suppliers/${selectedSupplierId}/`);
+
+                const ingredients = await apiRequest("/api/ingredients/");
+                document.getElementById("supplierDetailsTitle").textContent = `${supplier.name} — Supplier #${supplier.supplier_id}`;
+                document.getElementById("supplierDetailsContact").textContent = `Phone: ${supplier.phone || "Not provided"}\n` + `Email: ${supplier.email || "Not provided"}`;
+                //display existing addresses
+                const addressList = document.getElementById("supplierAddressList");
+                addressList.replaceChildren();
+                supplier.addresses.forEach(address => {
+                    addressList.appendChild(createSupplierDetailRow(address, () => removeSupplierAddress(address), supplier.addresses.length <= 1));
+                });
+
+                //display existing ingredient associations
+                const ingredientList = document.getElementById("supplierIngredientList");
+                ingredientList.replaceChildren();
+                supplier.ingredients.forEach(ingredient => {ingredientList.appendChild(createSupplierDetailRow(ingredient.ingredient__name,() => unlinkSupplierIngredient(ingredient.ingredient_id)));
+                        });
+
+                if (!supplier.ingredients.length) {
+                    ingredientList.textContent = "No ingredients associated.";}
+
+                //retrieve ingredients already associated with the supplier
+                const linkedIds = new Set(
+                    supplier.ingredients.map(item => item.ingredient_id));
+                const select = document.getElementById("supplierIngredientSelect");
+                select.replaceChildren(
+                    new Option("Select ingredient", "")
+                );
+
+                //only display ingredients not already associated
+                ingredients.forEach(ingredient => {
+                    if (!linkedIds.has(ingredient.ingredient_id)) {
+                        select.add(new Option(ingredient.name, ingredient.ingredient_id));}});
+                updateSupplierDetailsButtons();}
+            
+            //open supplier details
+            async function openSupplierDetails(supplierId) {
+                if (!currentEmployee || editing || deleting || saving) {
+                    return;}
+                selectedSupplierId = supplierId;
+                saving = true;
+                updateButtons();
+                try {
+                    document.getElementById("newSupplierAddress").value = "";
+                    showSupplierDetailsMessage("");
+                    await loadSupplierDetails();
+                    document.getElementById("supplierDetailsDialog").showModal();
+                }
+                catch (error) {
+                    selectedSupplierId = null;
+                    showMessage(error.message, true);
+                }
+                finally {
+                    saving = false;
+                    updateButtons();
+                    updateSupplierDetailsButtons();
+                }}
+            //close supplier details
+            function closeSupplierDetails() {
+                if (!saving) {
+                    document.getElementById("supplierDetailsDialog").close();
+                    selectedSupplierId = null;
+                }
+            }
+            //perform a supplier detail modification
+            async function modifySupplierDetails(url, method, data, message) {
+                if (!currentEmployee || !selectedSupplierId || saving) {
+                    return false;
+                }
+                saving = true;
+                updateButtons();
+                updateSupplierDetailsButtons();
+
+                try {
+                    await apiRequest(url, method, data);
+                    //reload supplier details after modification
+                    try {
+                        await loadSupplierDetails();
+                        showSupplierDetailsMessage(message);
+                    }
+                    catch (error) {
+                        showSupplierDetailsMessage(
+                            "Change saved. Close and reopen the details to refresh.",
+                            true
+                        );
+                    }
+                    return true;
+                }
+                catch (error) {
+                    showSupplierDetailsMessage(error.message, true);
+                    return false;
+                }
+                finally {
+                    saving = false;
+                    updateButtons();
+                    updateSupplierDetailsButtons();
+                }
+            }
+            //add a supplier address
+            async function addSupplierAddress(event) {
+                event.preventDefault();
+                const input = document.getElementById("newSupplierAddress");
+                const address = input.value.trim();
+                if (!address) {
+                    showSupplierDetailsMessage(
+                        "Address cannot be empty.",
+                        true
+                    );
+                    return;
+                }
+                const success = await modifySupplierDetails(`/api/suppliers/${selectedSupplierId}/addresses/`,"POST", {address: address}, "Address added successfully.");
+                if (success) {
+                    input.value = "";}
+            }
+            //remove a supplier address
+            async function removeSupplierAddress(address) {
+                if (saving || !selectedSupplierId) {
+                    return;
+                }
+                if (!window.confirm(`Remove this address?\n\n${address}`)) {
+                    return;
+                }
+                await modifySupplierDetails(
+                    `/api/suppliers/${selectedSupplierId}/addresses/`, "DELETE", {address: address}, "Address removed successfully.");
+            }
+
+            //associate an ingredient with a supplier
+            async function linkSupplierIngredient(event) {
+                event.preventDefault();
+                const ingredientId =
+                    document.getElementById("supplierIngredientSelect").value;
+                if (!ingredientId) {
+                    showSupplierDetailsMessage("Select an ingredient first.", true);
+                    return;
+                }
+                await modifySupplierDetails(
+                    `/api/suppliers/${selectedSupplierId}/ingredients/`, "POST", {ingredient_id: Number(ingredientId)}, "Ingredient linked successfully.");
+            }
+            //remove an ingredient association
+            async function unlinkSupplierIngredient(ingredientId) {
+                if (saving || !selectedSupplierId) {
+                    return;
+                }
+                if (!window.confirm("Remove this ingredient association?")) {
+                    return;
+                }
+                await modifySupplierDetails(
+                    `/api/suppliers/${selectedSupplierId}/ingredients/${ingredientId}/`, "DELETE", null, "Ingredient association removed successfully.");
+            }
+            //delete a supplier from the database
+            async function deleteSupplier(supplier) {
+                if (!currentEmployee || !deleting || editing || saving) {
+                    return;
+                }
+                const confirmed = window.confirm(
+                    `Are you sure you want to delete ${supplier.name}?\n\n` +
+                    "All supplier addresses and ingredient associations " +
+                    "will also be removed.\n\n" +
+                    "This action cannot be undone.");
+                if (!confirmed) {
+                    return;}
+                saving = true;
+                updateButtons();
+                try {
+                    await apiRequest(
+                        `/api/suppliers/${supplier.supplier_id}/`,
+                        "DELETE"
+                    );
+                    try {
+                        await loadSuppliers();
+                        showMessage(`${supplier.name} was deleted successfully.`);
+                    }
+                    catch (error) {
+                        showMessage(
+                            "Supplier deleted. Please refresh the page.",
+                            true
+                        );
+                    }
+                }
+                catch (error) {
+                    showMessage(error.message, true);}
+                finally {
+                    saving = false;
+                    updateButtons();
+                }}
             //log out of the application
             async function logout() {
                 if (editing || deleting || saving) {
@@ -546,15 +920,11 @@
                     const employee = await apiRequest("/api/auth/me/");
                     //only the management is allowed to use this
                     if (employee.role !== "Management") {
-                        showMessage(
-                            "Access denied. Only management employees can use this page.",
-                            true
-                        );
+                        showMessage("Access denied. Only management employees can use this page.", true);
                         return;
                     }
                     currentEmployee = employee;
-                    document.getElementById("managerName").textContent =
-                        `${employee.first} ${employee.last} (${employee.role})`;
+                    document.getElementById("managerName").textContent =`${employee.first} ${employee.last} (${employee.role})`;
                     //load records from SQL
                     await loadEmployees();
                     await loadSuppliers();
@@ -571,6 +941,17 @@
                     updateButtons();
                 }
             }
+             //prevent dialog closure during database operations
+            ["addSupplierDialog", "supplierDetailsDialog"].forEach(id => {
+                document.getElementById(id).addEventListener("cancel", event => {
+                    if (saving) {
+                        event.preventDefault();
+                    }
+                });
+            });
+            //clear selected supplier when details are closed
+            document.getElementById("supplierDetailsDialog").addEventListener("close", () => {if (!document.getElementById("supplierDetailsDialog").open) {selectedSupplierId = null;}}
+            );
             //run this only when the page loads
             initialize();
         </script>

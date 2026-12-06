@@ -30,7 +30,8 @@
             <div class="flex-1 flex flex-col items-center justify-center w-full gap-5">
                 <input type="email" id="email" class="w-7/10 h-full px-2 py-2 placeholder:text-body border border-[#2D3F52] rounded-lg" placeholder="email...">
                 <input type="password" id="password" class="w-7/10 h-full px-2 py-2 placeholder:text-body border border-[#2D3F52] rounded-lg" placeholder="password...">
-                <button class="px-3 py-2 text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 bg-[#567C8D] rounded-lg">Login</button>
+                <button id="loginBtn" onclick="login()" class="px-3 py-2 text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 bg-[#567C8D] rounded-lg">Login</button>
+                <p id="loginError" class="text-red-700 text-sm"></p>
                 <p>Don't have an account? Click <a href="signup.html" class="text-[#2D3F52] shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:text-[#567C8D]/90 underline">here</a> to signup.</p>
 
             </div>
@@ -40,5 +41,53 @@
         <footer class="bg-[#F5EFEB] border-t border-slate-200 py-6 text-center text-sm text-[#2D3F52]">
             &copy; 2026 Resturant Operations Management System
         </footer>
+    <script>
+        // read a cookie by name, Django puts the CSRF token in a cookie named "csrftoken"
+        function getCookie(name){
+            const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+            return match ? decodeURIComponent(match[2]) : null;
+        }
+
+        //send the email and password to the backend, then go the home page
+        async function login(){
+            const email = document.getElementById("email").value.trim();
+            const password = document.getElementById("password").value;
+            const errorText = document.getElementById("loginError");
+            errorText.textContent = "";
+
+            if (!email || !password) {
+                errorText.textContent = "Please enter both email and password.";
+                return;
+            }
+
+            try {
+                const response = await fetch("/api/auth/login/", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": getCookie("csrftoken")
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+                const result = await response.json();
+
+                if (!response.ok){
+                    errorText.textContent = result.error || "Login failed. Please try again.";
+                    return;
+                }
+
+                // remember who is logged in, for showing their name and role other pages
+                sessionStorage.setItem("employee", JSON.stringify(result.data));
+                window.location.href = "index.html";
+            } catch (error) {
+                errorText.textContent = "Could not connect to the server. Please try again later.";
+            }
+        }
+        document.getElementById("password").addEventListener("keydown", function(event) {
+            if (event.key === "Enter") {
+                login();
+            }
+        });
+    </script>
     </body>
 </html>

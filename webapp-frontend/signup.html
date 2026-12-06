@@ -33,7 +33,8 @@
                 <input type="email" id="email" class="w-7/10 h-full px-2 py-2 placeholder:text-body border border-[#2D3F52] rounded-lg" placeholder="email...">
                 <input type="phone" id="phone" class="w-7/10 h-full px-2 py-2 placeholder:text-body border border-[#2D3F52] rounded-lg" placeholder="phone number...">
                 <input type="password" id="password" class="w-7/10 h-full px-2 py-2 placeholder:text-body border border-[#2D3F52] rounded-lg" placeholder="password...">
-                <button class="px-3 py-2 text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 bg-[#567C8D] rounded-lg">Sign Up</button>
+                <button id="signupBtn" onclick="signup()" class="px-3 py-2 text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 bg-[#567C8D] rounded-lg">Sign Up</button>
+                <p id="signupMessage" class="text-sm"></p>
                 <p>Already have an account? Click <a href="login.html" class="text-[#2D3F52] shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:text-[#567C8D]/90 underline">here</a> to login.</p>
 
             </div>
@@ -43,5 +44,62 @@
         <footer class="bg-[#F5EFEB] border-t border-slate-200 py-6 text-center text-sm text-[#2D3F52]">
             &copy; 2026 Resturant Operations Management System
         </footer>
+    <script>
+        // read a cookie by name, Django puts the CSRF token in a cookie named "csrftoken"
+        function getCookie(name){
+            const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+            return match ? decodeURIComponent(match[2]) : null;
+        }
+
+        // show a message under the button: red for errors, green for success.
+        function showMessage(text, isError){
+            const message = document.getElementById("signupMessage");
+            message.textContent = text;
+            message.className = isError ? "text-red-700 text-sm" : "text-green-700 text-sm";
+        }
+
+        //send the email and password to the backend, then go the home page
+        async function signup(){
+            const first = document.getElementById("first").value.trim();
+            const last = document.getElementById("last").value.trim();
+            const email = document.getElementById("email").value.trim();
+            const phone = document.getElementById("phone").value.trim();
+            const password = document.getElementById("password").value;
+
+            if (!first || !last || !email || !phone || !password) {
+                showMessage("Enter your first name, last name, email and password.", true);
+                return;
+            }
+
+            try{
+                const response = await fetch("/api/auth/signup/", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": getCookie("csrftoken")
+                    },
+                    body: JSON.stringify({
+                        first: first,
+                        last: last,
+                        email: email,
+                        phone: phone,
+                        password: password
+                    })
+                });
+                const result = await response.json();
+
+                if(!response.ok) {
+                    showMessage(result.error || "Signup failed. Please try again.", true);
+                    return;
+                }
+
+                // account mmade, but they cannot login until an admin approves them. Show a message and redirect to login page.
+                showMessage(result.message, false);
+                document.getElementById("signupBtn").disabled = true;
+            } catch (error) {
+                showMessage("Could not connect to the server. Please try again later.", true);
+            }
+        }
+    </script>
     </body>
 </html>

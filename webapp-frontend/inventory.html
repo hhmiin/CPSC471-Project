@@ -69,11 +69,11 @@
                             <!--sample inventory items - repeat for all in database-->
                             <div class="inventory-item border border-[#2D3F52] p-2 bg-[#C8D9E6] rounded-lg">
                                 <label class="font-semibold">Milk</label>
-                                <p class="text-sm">Quantity: <span>5</span> kg</p>
+                                <p class="text-sm">Quantity: <span class="quan">5</span> <span class="unit">kg</span> </p>
                             </div>
                             <div class="inventory-item border border-[#2D3F52] p-2 bg-[#C8D9E6] rounded-lg">
                                 <label class="font-semibold">Eggs</label>
-                                <p class="text-sm">Quantity: <span>24</span> units</p>
+                                <p class="text-sm">Quantity: <span class="quan">24</span> <span class="unit">units</span></p>
                             </div>
                         </div>
                     </div>
@@ -101,12 +101,14 @@
 
                 items.forEach(item => {
                     const name = item.querySelector("label");
-                    const quantity = item.querySelector("span");
+                    const quantity = item.querySelector(".quan");
+                    const unit = item.querySelector(".unit");
 
                     // replace text with inputed fields
                         // innerHTML is the text between the > <
                     name.innerHTML = `<input type="text" value="${name.textContent}" class="border rounded px-1 w-full font-semibold">`; 
                     quantity.innerHTML = `<input type="number" value="${quantity.textContent}" class="border rounded px-1 w-16">`;
+                    unit.innerHTML = `<input type="text" value="${unit.textContent}" class="border rounded px-1 w-16">`;
                 });
 
                 document.getElementById("editBtn").classList.add("hidden"); // edit button is hidden
@@ -120,11 +122,13 @@
 
                 items.forEach(item => {
                     const nameInput = item.querySelector("label input"); // taking input that is a descendant of a label
-                    const quantityInput = item.querySelector("span input"); // descendant of span
+                    const quantityInput = item.querySelector(".quan input"); // descendant of span
+                    const unitInput = item.querySelector(".unit input");
 
                     // replace input fields with text
                     item.querySelector("label").textContent = nameInput.value;
-                    item.querySelector("span").textContent = quantityInput.value;
+                    item.querySelector(".quan").textContent = quantityInput.value;
+                    item.querySelector(".unit").textContent = unitInput.value;
                 });
 
                 document.getElementById("saveBtn").classList.add("hidden"); // save hidden

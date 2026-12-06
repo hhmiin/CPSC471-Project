@@ -37,24 +37,21 @@
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
                         </div>
                         <input type="search" id="search" class="w-full h-full rounded px-1 py-1 bg-transparent placeholder:text-body ps-9 pe-14" placeholder="Search by Order#"/>
-                        <button id="searchBtn" class="absolute end-1 top-0.75 px-1 py-0.5 text-sm text-white bg-[#2D3F52] hover:bg-[#2D3F52]-strong px-1 shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#2D3F52]/90 rounded">Search</button>
+                        <button id="searchBtn" onClick="showOrders()" class="absolute end-1 top-0.75 px-1 py-0.5 text-sm text-white bg-[#2D3F52] hover:bg-[#2D3F52]-strong px-1 shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#2D3F52]/90 rounded">Search</button>
                     </div>
                        
                     <!--list of order items-->
                     <div class="w-full border border-[#2D3F52] h-full mb-1 rounded">
                         <div id="orderList" class="flex flex-col w-full h-full border border-[#2D3F52] mb-1 overflow-y-scroll rounded">
-                            <!--these should be order items-->
-                            <button onclick="selectOrderItem(this)" class="order-item w-full text-left px-2 py-1.5 hover:bg-[#567C8D]/40 border-b border-black/70">Order #1 - Burger: pending</button>
-                            <button onclick="selectOrderItem(this)" class="order-item w-full text-left px-2 py-1.5 hover:bg-[#567C8D]/40 border-b border-black/70">Order #1 - Fries: in progress</button>
-                            <button onclick="selectOrderItem(this)" class="order-item w-full text-left px-2 py-1.5 hover:bg-[#567C8D]/40 border-b border-black/70">Order #3 - Chicken Burger: ready</button>
 
                         </div>
                     </div> 
+                    <p id="ordersMessage" class="text-sm"></p>
                     <div class="flex w-full justify-end gap-3">
                         <!--disable button until an order item is clicked-->
                         <!--can advance or revert the status of an order item-->
-                        <button id="increaseBtn" onclick="" disabled class="px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded disabled:opacity-50 disabled:cursor-not-allowed">Advance</button>
-                        <button id="decreaseBtn" onclick="" disabled class="px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded disabled:opacity-50 disabled:cursor-not-allowed">Revert</button>
+                        <button id="increaseBtn" onclick="changeStatus('advance')" disabled class="px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded disabled:opacity-50 disabled:cursor-not-allowed">Advance</button>
+                        <button id="decreaseBtn" onclick="changeStatus('revert')" disabled class="px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded disabled:opacity-50 disabled:cursor-not-allowed">Revert</button>
                     </div>
                 </div>
 
@@ -65,18 +62,11 @@
                     <!--inventory editable grid-->
                     <div class="w-full h-full border border-[#2D3F52] mb-1 overflow-y-auto p-3 rounded">
                         <div id="inventory-grid" class="grid grid-cols-2 lg:grid-cols-3 gap-3">
-                            <!--sample inventory items - repeat for all in database-->
-                            <div class="inventory-item border border-[#2D3F52] p-2 bg-[#C8D9E6] rounded-lg">
-                                <label class="font-semibold">Milk</label>
-                                <p class="text-sm">Quantity: <span class="quan">5</span> <span class="unit">kg</span> </p>
-                            </div>
-                            <div class="inventory-item border border-[#2D3F52] p-2 bg-[#C8D9E6] rounded-lg">
-                                <label class="font-semibold">Eggs</label>
-                                <p class="text-sm">Quantity: <span class="quan">24</span> <span class="unit">units</span></p>
-                            </div>
                         </div>
                     </div>
 
+                    <p id="inventoryMessage" class="text-sm"></p>
+                    
                     <!--buttons to edit, save, and add inventory items-->
                     <div class="flex w-full justify-end gap-2">
                         <button id="editBtn" onclick="editInventory()" class="px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Edit</button>
@@ -92,71 +82,288 @@
             &copy; 2026 Resturant Operations Management System
         </footer>
 
-        <!--some javascript functionalities-->
         <script>
-            // function to switch to edit mode
-            function editInventory() {
-                const items = document.querySelectorAll(".inventory-item"); // find all HTML elements matching the CSS selector
-
-                items.forEach(item => {
-                    const name = item.querySelector("label");
-                    const quantity = item.querySelector(".quan");
-                    const unit = item.querySelector(".unit");
-
-                    // replace text with inputed fields
-                        // innerHTML is the text between the > <
-                    name.innerHTML = `<input type="text" value="${name.textContent}" class="border rounded px-1 w-full font-semibold">`; 
-                    quantity.innerHTML = `<input type="number" value="${quantity.textContent}" class="border rounded px-1 w-16">`;
-                    unit.innerHTML = `<input type="text" value="${unit.textContent}" class="border rounded px-1 w-16">`;
-                });
-
-                document.getElementById("editBtn").classList.add("hidden"); // edit button is hidden
-                document.getElementById("saveBtn").classList.remove("hidden"); // save button is visible
-                document.getElementById("addBtn").classList.remove("hidden"); // add button is visible
+            // read a cookie by name, Django puts the CSRF token in a cookie named "csrftoken"
+            function getCookie(name){
+                const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+                return match ? decodeURIComponent(match[2]) : null;
             }
 
-            // save and switch back to view mode
-            function saveInventory() {
-                const items = document.querySelectorAll(".inventory-item"); // find all matching HTML elements
-
-                items.forEach(item => {
-                    const nameInput = item.querySelector("label input"); // taking input that is a descendant of a label
-                    const quantityInput = item.querySelector(".quan input"); // descendant of span
-                    const unitInput = item.querySelector(".unit input");
-
-                    // replace input fields with text
-                    item.querySelector("label").textContent = nameInput.value;
-                    item.querySelector(".quan").textContent = quantityInput.value;
-                    item.querySelector(".unit").textContent = unitInput.value;
-                });
-
-                document.getElementById("saveBtn").classList.add("hidden"); // save hidden
-                document.getElementById("editBtn").classList.remove("hidden"); // edit visible 
-                document.getElementById("addBtn").classList.add("hidden"); // add hidden
+            // show a message under the button: red for errors, green for success.
+            function showMessage(elementId, text, isError){
+                const message = document.getElementById(elementId);
+                message.textContent = text;
+                message.className = isError ? "text-red-700 text-sm" : "text-green-700 text-sm";
             }
 
-            // function for persisting colour when order item selected
+            // turns a failed response into a readable message
+            function errorFor(response, result){
+                if (response.status === 401) return "Please log in to use this page.";
+                if (response.status === 403) return "Your role cannot do this.";
+                return result.error || "An error occurred. Please try again.";
+            }
+
+            // sends JSON to the backend; will return an error message, or null if it worked
+            async function sendJson(method, url, data){
+                try{
+                    const response = await fetch(url, {
+                        method: method,
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-CSRFToken": getCookie("csrftoken")
+                        },
+                        body: JSON.stringify(data)
+                    });
+                    if (response.ok) return null;
+                    const result = await response.json();
+                    return errorFor(response, result);
+                } catch (error){
+                    return "Could not reach the server.";
+                }  
+            }
+        // for incoming orders
+
+        let incomingOrders = [];
+        let selectedOrderId = null;
+
+        // order status flow for the kitchen (BOH)
+        const NEXT_STATUS = { "Pending": "In Progress", "In Progress": "Ready"};
+        const PREVIOUS_STATUS = { "Ready" : "In Progress" };
+
+        async function loadIncomingOrders(){
+            const response = await fetch("/api/orders/incoming/");
+            const result = await response.json();
+            if (!response.ok){
+                showMessage("ordersMessage", errorFor(response, result), true);
+                return;
+            }
+            incomingOrders = result.data;
+            showOrders();
+        }
+
+        // show order items by the search box
+        function showOrders() {
+            const wanted = document.getElementById("search").value.trim().replace("#", "");
+            const list = document.getElementById("orderList");
+            list.replaceChildren();
+            incomingOrders
+                .filter(row => !wanted || String(row.Order_ID) === wanted)
+                .forEach(row => {
+                    const button = document.createElement("button");
+                    button.className = "order-item w-full text-left px-2 py-1.5 hover:bg-[#567C8D]/40 border-b border-black/70";
+                    button.dataset.orderId = row.Order_ID;
+                    let text = `Order #${row.Order_ID} - ${row.Menu_Item} x${row.Quantity}: ${row.Order_Status}`;
+                    if (row.Special_Instructions) {
+                        text += ` (${row.Special_Instructions})`;
+                    }
+                    button.textContent = text;
+                    button.onclick = () => selectOrderItem(button);
+                    list.appendChild(button);
+                });
+            highlightSelected();
+            }
+
+            // clicking an item selects its whole order, status belongs to the order
             function selectOrderItem(clickedOrderItem) {
-                const oAlreadySelected = clickedOrderItem.classList.contains("bg-[#567C8D]/40");
-                const orders = document.querySelectorAll(".order-item");
+                const orderId = clickedOrderItem.dataset.orderId;
+                selectedOrderId = selectedOrderId === orderId ? null : orderId;
+                highlightSelected();
+            }
 
-                orders.forEach(order => {
-                    order.classList.remove("bg-[#567C8D]/40");
+            // colour every item of the selected order and turn the buttons on or off
+            function highlightSelected() {
+                document.querySelectorAll(".order-item").forEach(item => {
+                    item.classList.toggle("bg-[#567C8D]/40", item.dataset.orderId === selectedOrderId);
                 });
+                const row = incomingOrders.find(r => String(r.Order_ID) === selectedOrderId);
+                const status = row ? row.Order_Status : null;
+                document.getElementById("increaseBtn").disabled = !NEXT_STATUS[status];
+                document.getElementById("decreaseBtn").disabled = !PREVIOUS_STATUS[status];
+            }
 
-                if (oAlreadySelected) { // reset
-                    selectedOrderItem = null;
-                    document.getElementById("increaseBtn").disabled = true;
-                    document.getElementById("decreaseBtn").disabled = true;
-                    return; // skip the rest
+            // move the selected order forward or back one status
+            async function changeStatus(direction) {
+                const row = incomingOrders.find(r => String(r.Order_ID) === selectedOrderId);
+                if (!row) return;
+                const newStatus = direction === "advance"
+                    ? NEXT_STATUS[row.Order_Status]
+                    : PREVIOUS_STATUS[row.Order_Status];
+                if (!newStatus) return;
+
+                const error = await sendJson("PATCH", `/api/orders/${selectedOrderId}/status/`, { status: newStatus });
+                if (error) {
+                    showMessage("ordersMessage", error, true);
+                } else {
+                    showMessage("ordersMessage", `Order #${selectedOrderId} is now ${newStatus}.`, false);
+                }
+                await loadIncomingOrders();
+                // starting an order uses up ingredients, so refresh the stock too
+                if (!error && newStatus === "In Progress" && direction === "advance" && !isEditing) {
+                    await loadInventory();
+                }
+            }
+
+            document.getElementById("search").addEventListener("input", showOrders);
+        
+        // inventory 
+        let isEditing = false;
+
+            async function loadInventory() {
+                const response = await fetch("/api/inventory/");
+                const result = await response.json();
+                if (!response.ok) {
+                    showMessage("inventoryMessage", errorFor(response, result), true);
+                    return;
+                }
+                const grid = document.getElementById("inventory-grid");
+                grid.replaceChildren();
+                result.data.forEach(row => {
+                    const card = document.createElement("div");
+                    card.className = "inventory-item border border-[#2D3F52] p-2 bg-[#C8D9E6] rounded-lg";
+                    // remember the original values, so Save only sends what changed
+                    card.dataset.inventoryId = row.Inventory_ID;
+                    card.dataset.ingredientId = row.Ingredient_ID;
+                    card.dataset.name = row.Ingredient_Name;
+                    card.dataset.quantity = Number(row.Quantity_On_Hand);
+                    card.dataset.unit = row.Unit_Of_Measure;
+                    card.dataset.threshold = Number(row.Reorder_Threshold);
+
+                    const name = document.createElement("label");
+                    name.className = "font-semibold";
+                    name.textContent = row.Ingredient_Name;
+
+                    const quantity = document.createElement("span");
+                    quantity.className = "quan";
+                    quantity.textContent = Number(row.Quantity_On_Hand);
+
+                    const unit = document.createElement("span");
+                    unit.className = "unit";
+                    unit.textContent = row.Unit_Of_Measure;
+
+                    const line = document.createElement("p");
+                    line.className = "text-sm";
+                    line.append("Quantity: ", quantity, " ", unit);
+                    card.append(name, line);
+
+                    // flag Low Stock / Out of Stock in red
+                    if (row.Stock_Status !== "In Stock") {
+                        const status = document.createElement("p");
+                        status.className = "text-xs font-semibold text-red-700";
+                        status.textContent = row.Stock_Status;
+                        card.append(status);
+                    }
+                    grid.appendChild(card);
+                });
+            }
+
+            // a text or number box holding a value
+            function makeInput(type, value) {
+                const input = document.createElement("input");
+                input.type = type;
+                input.value = value;
+                input.className = "border rounded px-1 w-full bg-white text-slate-800";
+                if (type === "number") {
+                    input.min = "0";
+                    input.step = "any";
+                }
+                return input;
+            }
+
+            // switch every card to edit mode
+            function editInventory() {
+                isEditing = true;
+                document.querySelectorAll(".inventory-item").forEach(item => {
+                    item.querySelector("label").replaceChildren(makeInput("text", item.dataset.name));
+                    item.querySelector(".quan").replaceChildren(makeInput("number", item.dataset.quantity));
+                    item.querySelector(".unit").replaceChildren(makeInput("text", item.dataset.unit));
+                });
+                showMessage("inventoryMessage", "", false);
+                document.getElementById("editBtn").classList.add("hidden");
+                document.getElementById("saveBtn").classList.remove("hidden");
+                document.getElementById("addBtn").classList.remove("hidden");
+            }
+
+            // add an empty card for a new ingredient (saved when Save is clicked)
+            function addInventory() {
+                const card = document.createElement("div");
+                card.className = "inventory-item border border-[#2D3F52] p-2 bg-white rounded-lg";
+                card.dataset.new = "true";
+
+                const name = document.createElement("label");
+                name.className = "font-semibold";
+                name.append(makeInput("text", ""));
+                name.querySelector("input").placeholder = "name";
+
+                const quantity = document.createElement("span");
+                quantity.className = "quan";
+                quantity.append(makeInput("number", ""));
+
+                const unit = document.createElement("span");
+                unit.className = "unit";
+                unit.append(makeInput("text", ""));
+                unit.querySelector("input").placeholder = "unit";
+
+                const line = document.createElement("p");
+                line.className = "text-sm";
+                line.append("Quantity: ", quantity, " ", unit);
+                card.append(name, line);
+                document.getElementById("inventory-grid").appendChild(card);
+            }
+
+            // send only the changes to the backend, then reload from the database
+            async function saveInventory() {
+                const errors = [];
+                for (const item of document.querySelectorAll(".inventory-item")) {
+                    const name = item.querySelector("label input").value.trim();
+                    const quantity = item.querySelector(".quan input").value;
+                    const unit = item.querySelector(".unit input").value.trim();
+
+                    if (item.dataset.new) {
+                        if (!name && !unit && quantity === "") continue; // empty new card: skip
+                        const error = await sendJson("POST", "/api/ingredients/", {
+                            name: name,
+                            unit_of_measure: unit,
+                            quantity_on_hand: quantity || 0
+                        });
+                        if (error) errors.push(`${name || "New item"}: ${error}`);
+                        continue;
+                    }
+
+                    if (quantity === "") {
+                        errors.push(`${item.dataset.name}: quantity is required`);
+                        continue;
+                    }
+                    if (name !== item.dataset.name || unit !== item.dataset.unit) {
+                        const error = await sendJson("PUT", `/api/ingredients/${item.dataset.ingredientId}/`, {
+                            name: name,
+                            unit_of_measure: unit
+                        });
+                        if (error) errors.push(`${item.dataset.name}: ${error}`);
+                    }
+                    if (Number(quantity) !== Number(item.dataset.quantity)) {
+                        const error = await sendJson("PUT", `/api/inventory/${item.dataset.inventoryId}/`, {
+                            quantity_on_hand: quantity,
+                            reorder_threshold: item.dataset.threshold
+                        });
+                        if (error) errors.push(`${item.dataset.name}: ${error}`);
+                    }
                 }
 
-                clickedOrderItem.classList.add("bg-[#567C8D]/40");
-                selectedOrderItem = clickedOrderItem;
-
-                document.getElementById("increaseBtn").disabled = false;
-                document.getElementById("decreaseBtn").disabled = false;
+                isEditing = false;
+                document.getElementById("saveBtn").classList.add("hidden");
+                document.getElementById("editBtn").classList.remove("hidden");
+                document.getElementById("addBtn").classList.add("hidden");
+                await loadInventory();
+                if (errors.length > 0) {
+                    showMessage("inventoryMessage", errors.join(" | "), true);
+                } else {
+                    showMessage("inventoryMessage", "Changes saved.", false);
+                }
             }
+
+            // fill the page when it opens
+            loadIncomingOrders();
+            loadInventory();
         </script>
     </body>
 </html>

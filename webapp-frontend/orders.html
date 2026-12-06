@@ -31,6 +31,14 @@
                 <!--table selection grid-->
                 <div class="inline-flex flex-col w-65/100 h-full justify-center">
                     <label class="font-semibold ps-2 justify-start">TABLES:</label>
+                    <div class="flex">
+                        <select name="" id="customerDropdown" class="w-full mb-2 border border-[#2D3F52] text-[#2D3F52] text-sm rounded-lg">
+                            <option value="" disabled selected>Assign a customer...</option>
+                            <option value="1">Customer 1</option>
+                            <option value="2">Custoemr 2</option>
+                            <option value="3">Customer 3</option>
+                        </select>
+                    </div>
                     <div class="flex flex-col w-full h-77/100 items-center justify-center bg-[#F5EFEB] px-4 py-4 mb-3 outline-dotted outline-1 gap-15 overflow-auto touch-pan-x touch-pan-y rounded">
                         <div class="flex gap-17">
                             <!--make the colours persist when clicked with a function(see below)-->
@@ -99,6 +107,7 @@
             // function for persisting colour when table selected
             function selectTable(clickedTable) {
                 const tAlreadySelected = clickedTable.classList.contains("bg-[#567C8D]/40");
+                const cSelected = customerDropdown.value != "";
                 const tables = document.querySelectorAll(".table-btn"); // use the content of "" as the condition for finding elements within the document
 
                 // clear highlights from other tables - can only press one at a time
@@ -106,8 +115,9 @@
                     table.classList.remove("bg-[#567C8D]/40");
                 });
 
+              
                 if (tAlreadySelected) {
-                    selectTable = null;
+                    selectedTable = null;
                     document.getElementById("unassignBtn").disabled = true;
                     document.getElementById("assignBtn").disabled = true;
                     return;
@@ -117,8 +127,9 @@
                 clickedTable.classList.add("bg-[#567C8D]/40");
                 selectedTable = clickedTable;
 
+            
                 document.getElementById("unassignBtn").disabled = false;
-                document.getElementById("assignBtn").disabled = false;
+                document.getElementById("assignBtn").disabled = !cSelected;
             }
 
             // function for persisting colour when order selected

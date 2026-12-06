@@ -140,10 +140,15 @@ class PermissionTests(SimpleTestCase):
         mock_employee,
         mock_role
     ):
-        mock_employee.return_value = Mock()
+        mock_employee.return_value = Mock(email="employee@example.com")
         mock_role.return_value = "Management"
         request = self.factory.get("/api/dashboard/")
         request.session = {"employee_id": 1}
+        request.user = Mock(
+            is_authenticated=True,
+            is_active=True,
+            username="employee@example.com"
+        )
 
         @role_required("Management")
         def protected_view(request):
@@ -158,10 +163,15 @@ class PermissionTests(SimpleTestCase):
         mock_employee,
         mock_role
     ):
-        mock_employee.return_value = Mock()
+        mock_employee.return_value = Mock(email="employee@example.com")
         mock_role.return_value = "FOH"
         request = self.factory.get("/api/dashboard/")
         request.session = {"employee_id": 1}
+        request.user = Mock(
+            is_authenticated=True,
+            is_active=True,
+            username="employee@example.com"
+        )
         @role_required("Management")
         def protected_view(request):
             return views.success_response()
@@ -175,16 +185,83 @@ class PermissionTests(SimpleTestCase):
         mock_employee,
         mock_role
     ):
-        mock_employee.return_value = Mock()
+        mock_employee.return_value = Mock(email="employee@example.com")
         mock_role.return_value = "BOH"
         request = self.factory.get("/api/customers/")
         request.session = {"employee_id": 2}
+        request.user = Mock(
+            is_authenticated=True,
+            is_active=True,
+            username="employee@example.com"
+        )
         @role_required("FOH")
         def protected_view(request):
             return views.success_response()
         response = protected_view(request)
         self.assertEqual(response.status_code, 403)
+    #reject requests without an authenticated Django user
+    def test_session_without_authenticated_user(self):
+        request = self.factory.get("/api/menu/")
+        request.session = {"employee_id": 1}
+        request.user = Mock(
+            is_authenticated=False,
+            is_active=False
+        )
+        response = views.menu_view(request)
+        self.assertEqual(response.status_code, 401)
 
+    #reject inactive employee accounts
+    def test_inactive_employee(self):
+        request = self.factory.get("/api/menu/")
+        request.session = {"employee_id": 1}
+        request.user = Mock(
+            is_authenticated=True,
+            is_active=False,
+            username="employee@example.com"
+        )
+        response = views.menu_view(request)
+        self.assertEqual(response.status_code, 401)
+
+    #reject a user who does not match the employee record
+    @patch("restaurant.decorators.Employee.objects.get")
+    def test_employee_identity_mismatch(self, mock_employee):
+        mock_employee.return_value = Mock(
+            email="employee@example.com"
+        )
+        request = self.factory.get("/api/menu/")
+        request.session = Mock()
+        request.session.get.return_value = 1
+        request.user = Mock(
+            is_authenticated=True,
+            is_active=True,
+            username="different@example.com"
+        )
+        response = views.menu_view(request)
+        self.assertEqual(response.status_code, 401)
+        request.session.flush.assert_called_once()
+
+    #reject employees who have not been assigned a role
+    @patch("restaurant.decorators.get_employee_role")
+    @patch("restaurant.decorators.Employee.objects.get")
+    def test_unassigned_employee(
+        self,
+        mock_employee,
+        mock_role
+    ):
+        mock_employee.return_value = Mock(
+            email="employee@example.com"
+        )
+        mock_role.return_value = None
+        request = self.factory.get("/api/menu/")
+        request.session = {"employee_id": 1}
+        request.user = Mock(
+            is_authenticated=True,
+            is_active=True,
+            username="employee@example.com"
+        )
+        response = views.menu_view(request)
+        self.assertEqual(response.status_code, 403)
+        
 #api tests for menu
 class MenuTests(SimpleTestCase):
     def setUp(self):
@@ -198,7 +275,7 @@ class MenuTests(SimpleTestCase):
         mock_role,
         mock_menu
     ):
-        mock_employee.return_value = Mock()
+        mock_employee.return_value = Mock(email="employee@example.com")
         mock_role.return_value = "FOH"
         mock_menu.return_value = [
             {
@@ -210,6 +287,11 @@ class MenuTests(SimpleTestCase):
         ]
         request = self.factory.get("/api/menu/")
         request.session = {"employee_id": 1}
+        request.user = Mock(
+            is_authenticated=True,
+            is_active=True,
+            username="employee@example.com"
+        )
         response = views.menu_view(request)
         content = json.loads(response.content)
         self.assertEqual(response.status_code, 200)
@@ -232,7 +314,7 @@ class TableTests(SimpleTestCase):
         mock_role,
         mock_tables
     ):
-        mock_employee.return_value = Mock()
+        mock_employee.return_value = Mock(email="employee@example.com")
         mock_role.return_value = "FOH"
         mock_tables.return_value = [
             {
@@ -243,6 +325,11 @@ class TableTests(SimpleTestCase):
         ]
         request = self.factory.get("/api/tables/")
         request.session = {"employee_id": 1}
+        request.user = Mock(
+            is_authenticated=True,
+            is_active=True,
+            username="employee@example.com"
+        )
         response = views.tables_view(request)
         content = json.loads(response.content)
         self.assertEqual(response.status_code, 200)
@@ -321,7 +408,7 @@ class IngredientTests(SimpleTestCase):
         mock_role,
         mock_ingredient
     ):
-        mock_employee.return_value = Mock()
+        mock_employee.return_value = Mock(email="employee@example.com")
         mock_role.return_value = "BOH"
         mock_ingredient.return_value = Mock(
             ingredient_id=1,
@@ -330,6 +417,11 @@ class IngredientTests(SimpleTestCase):
         mock_ingredient.return_value.name = "Cheese"
         request = self.factory.get("/api/ingredients/1/")
         request.session = {"employee_id": 2}
+        request.user = Mock(
+            is_authenticated=True,
+            is_active=True,
+            username="employee@example.com"
+        )
         response = views.ingredient_detail(request, 1)
         content = json.loads(response.content)
         self.assertEqual(response.status_code, 200)
@@ -345,10 +437,15 @@ class IngredientTests(SimpleTestCase):
         mock_employee,
         mock_role
     ):
-        mock_employee.return_value = Mock()
+        mock_employee.return_value = Mock(email="employee@example.com")
         mock_role.return_value = "BOH"
         request = self.factory.delete("/api/ingredients/1/")
         request.session = {"employee_id": 2}
+        request.user = Mock(
+            is_authenticated=True,
+            is_active=True,
+            username="employee@example.com"
+        )
         response = views.ingredient_detail(request, 1)
         self.assertEqual(response.status_code, 403)
 
@@ -361,13 +458,18 @@ class IngredientTests(SimpleTestCase):
         mock_role,
         mock_delete
     ):
-        mock_employee.return_value = Mock()
+        mock_employee.return_value = Mock(email="employee@example.com")
         mock_role.return_value = "Management"
         mock_delete.side_effect = ValueError(
             "Ingredient is used in a recipe"
         )
         request = self.factory.delete("/api/ingredients/1/")
         request.session = {"employee_id": 1}
+        request.user = Mock(
+            is_authenticated=True,
+            is_active=True,
+            username="employee@example.com"
+        )
         response = views.ingredient_detail(request, 1)
         self.assertEqual(response.status_code, 400)
 
@@ -380,11 +482,16 @@ class IngredientTests(SimpleTestCase):
         mock_role,
         mock_delete
     ):
-        mock_employee.return_value = Mock()
+        mock_employee.return_value = Mock(email="employee@example.com")
         mock_role.return_value = "Management"
         mock_delete.return_value = 0
         request = self.factory.delete("/api/ingredients/99/")
         request.session = {"employee_id": 1}
+        request.user = Mock(
+            is_authenticated=True,
+            is_active=True,
+            username="employee@example.com"
+        )
         response = views.ingredient_detail(request, 99)
         self.assertEqual(response.status_code, 404)
         
@@ -402,7 +509,7 @@ class SupplierTests(SimpleTestCase):
         mock_role,
         mock_supplier
     ):
-        mock_employee.return_value = Mock()
+        mock_employee.return_value = Mock(email="employee@example.com")
         mock_role.return_value = "Management"
         mock_supplier.return_value = {
             "supplier_id":1,
@@ -412,6 +519,11 @@ class SupplierTests(SimpleTestCase):
         }
         request = self.factory.get("/api/suppliers/1/")
         request.session = {"employee_id": 1}
+        request.user = Mock(
+            is_authenticated=True,
+            is_active=True,
+            username="employee@example.com"
+        )
         response = views.supplier_detail(request, 1)
         content = json.loads(response.content)
         self.assertEqual(response.status_code, 200)
@@ -429,7 +541,7 @@ class SupplierTests(SimpleTestCase):
         mock_role,
         mock_add
     ):
-        mock_employee.return_value = Mock()
+        mock_employee.return_value = Mock(email="employee@example.com")
         mock_role.return_value = "Management"
         request = self.factory.post(
             "/api/suppliers/1/addresses/",
@@ -437,6 +549,11 @@ class SupplierTests(SimpleTestCase):
             content_type="application/json"
         )
         request.session = {"employee_id": 1}
+        request.user = Mock(
+            is_authenticated=True,
+            is_active=True,
+            username="employee@example.com"
+        )
         response = views.supplier_addresses_view(request, 1)
         self.assertEqual(response.status_code, 201)
         mock_add.assert_called_once_with(
@@ -453,7 +570,7 @@ class SupplierTests(SimpleTestCase):
         mock_role,
         mock_remove
     ):
-        mock_employee.return_value = Mock()
+        mock_employee.return_value = Mock(email="employee@example.com")
         mock_role.return_value = "Management"
         mock_remove.side_effect = ValueError(
             "supplier must have at leat one address"
@@ -464,6 +581,11 @@ class SupplierTests(SimpleTestCase):
             content_type="application/json"
         )
         request.session = {"employee_id": 1}
+        request.user = Mock(
+            is_authenticated=True,
+            is_active=True,
+            username="employee@example.com"
+        )
         response = views.supplier_addresses_view(request, 1)
         self.assertEqual(response.status_code, 400)
 
@@ -474,10 +596,15 @@ class SupplierTests(SimpleTestCase):
         mock_employee,
         mock_role
     ):
-        mock_employee.return_value = Mock()
+        mock_employee.return_value = Mock(email="employee@example.com")
         mock_role.return_value = "FOH"
         request = self.factory.delete("/api/suppliers/1/")
         request.session = {"employee_id": 3}
+        request.user = Mock(
+            is_authenticated=True,
+            is_active=True,
+            username="employee@example.com"
+        )
         response = views.supplier_detail(request, 1)
         self.assertEqual(response.status_code, 403)
 

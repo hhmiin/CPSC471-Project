@@ -3,12 +3,16 @@ from django.http import JsonResponse
 from .models import Employee
 from .services import get_employee_role
 
-# EMPLOYEE AUTHENTICATION
+#authentication of employee
 def employee_required(view_func):
     @wraps(view_func)
     def wrapper(request, *args, **kwargs):
         employee_id = request.session.get("employee_id")
-        if employee_id is None:
+        if (
+            employee_id is None or
+            not request.user.is_authenticated or
+            not request.user.is_active
+        ):
             return JsonResponse(
                 {"error": "Authentication required"},
                 status=401
@@ -21,6 +25,13 @@ def employee_required(view_func):
             request.session.flush()
             return JsonResponse(
                 {"error": "Employee does not exist"},
+                status=401
+            )
+        #verify that the logged in user matches the employee
+        if request.user.username.strip().lower() != employee.email.strip().lower():
+            request.session.flush()
+            return JsonResponse(
+                {"error": "Employee account does not match"},
                 status=401
             )
         role = get_employee_role(employee_id)

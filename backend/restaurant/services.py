@@ -1,7 +1,7 @@
 from decimal import Decimal
 from django.contrib.auth.models import User
 from django.db import connection, transaction
-from django.db.models import F
+from django.db.models import F, Count
 from django.utils import timezone
 from .models import (
     Employee,
@@ -393,13 +393,55 @@ def update_customer(customer_id, first, last):
         last=last
     )
 
+@transaction.atomic
+def delete_customer(customer_id):
+    customer = Customer.objects.select_for_update().get(
+        customer_id=customer_id
+    )
+
+    associations = []
+
+    #check whether the customer is currently seated
+    seating = Seats.objects.filter(
+        customer_id=customer_id
+    ).values("table_id")
+
+    for seat in seating:
+        associations.append(
+            f"Currently seated at Table #{seat['table_id']}"
+        )
+
+    #check all existing order records
+    orders = Order.objects.filter(
+        customer_id=customer_id
+    ).values("order_id", "order_status")
+
+    for order in orders:
+        associations.append(
+            f"Order #{order['order_id']} ({order['order_status']})"
+        )
+
+    #prevent deletion when associated records exist
+    if associations:
+        raise ValueError(  "Customer cannot be deleted because they are " "associated with the following records: "+ "; ".join(associations))
+    customer.delete()
+    return customer_id
 # RESTAURANT TABLE SERVICES
 def get_tables():
-    return list(
+    tables = list(
         RestaurantTable.objects.all()
         .order_by("table_id")
         .values()
     )
+    #calculate the number of customers seated at each table
+    seat_counts = {
+        row["table_id"]: row["occupied_seats"]
+        for row in Seats.objects.values("table_id").annotate(occupied_seats=Count("customer_id")
+        )}
+    for table in tables:
+        table["occupied_seats"] = seat_counts.get(table["table_id"], 0)
+        table["available_seats"] = max(table["capacity"] - table["occupied_seats"], 0)
+    return tables
 
 def get_available_tables():
     return call_procedure(
@@ -434,6 +476,28 @@ def get_table_customers(table_id):
         )
     )
 
+@transaction.atomic
+def remove_table_customer(table_id, customer_id):
+    #lock the table during seating modifications
+    table = RestaurantTable.objects.select_for_update().get(table_id=table_id)
+    #retrieve the customer's seating record
+    seating = Seats.objects.select_for_update().get(table_id=table_id, customer_id=customer_id)
+    #check whether the customer has active orders at this table
+    active_orders = list(Order.objects.filter(table_id=table_id, customer_id=customer_id, order_status__in=["Pending", "In Progress", "Ready"]).values("order_id", "order_status"))
+    if active_orders:
+        associations = [ f"Order #{order['order_id']} ({order['order_status']})"
+            for order in active_orders]
+        raise ValueError("Customer cannot be removed from the table because " "they have the following active orders: " + "; ".join(associations))
+    #remove only this customer's seating association
+    seating.delete()
+    #update table status based on remaining customers
+    remaining_customers = Seats.objects.filter(table_id=table_id).count()
+    table.status = ("Available"
+        if remaining_customers == 0
+        else "Occupied"
+    )
+    table.save(update_fields=["status"])
+    return customer_id
 # MENU SERVICES
 def get_menu():
     return list(

@@ -19,70 +19,78 @@
                 </a>
 
                 <div class="space-x-2 text-sm font-medium text-slate-600">
-                    <a href="admin.html" class="px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Admin</a>
+                    <span id="employeeName"></span>
+                    <button onclick="logout()" id="logoutBtn" disabled class="px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded disabled:opacity-50">Logout</button>
                 </div>
             </nav>
         </header>
 
         <!-- main content differs by page -->
-        <main class="flex-1 flex max-w-6xl w-full mx-auto px-4 pt-10 pb-5">
-            <div class="flex w-full justify-center gap-10">
+        <main class="flex-1 flex flex-col max-w-6xl w-full mx-auto px-4 pt-10 pb-5">
+            <p id="message" role="status" class="text-sm mb-3 text-[#2D3F52]">
+                Checking permissions...</p>
+            <div id="ordersContent" hidden>
+                <div class="flex w-full justify-center gap-10">
                 <!--table selection grid-->
                 <div class="inline-flex flex-col w-65/100 h-full justify-center">
                     <label class="font-semibold ps-2 justify-start">TABLES:</label>
+                                        <!--customer selection-->
                     <div class="flex">
-                        <select name="" id="customerDropdown" class="w-full mb-2 border border-[#2D3F52] text-[#2D3F52] text-sm rounded-lg">
-                            <option value="" disabled selected>Assign a customer...</option>
-                            <option value="1">Customer 1</option>
-                            <option value="2">Custoemr 2</option>
-                            <option value="3">Customer 3</option>
+                        <select id="customerDropdown" onchange="updateTableButtons()"
+                            class="w-full mb-2 border border-[#2D3F52] text-[#2D3F52] text-sm rounded-lg p-2">
+                            <option value="">Select customer...</option>
                         </select>
                     </div>
-                    <div class="flex flex-col w-full h-77/100 items-center justify-center bg-[#F5EFEB] px-4 py-4 mb-3 outline-dotted outline-1 gap-15 overflow-auto touch-pan-x touch-pan-y rounded">
-                        <div class="flex gap-17">
-                            <!--make the colours persist when clicked with a function(see below)-->
-                            <button onclick="selectTable(this)" class="table-btn w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">1</button>
-                            <button onclick="selectTable(this)" class="table-btn w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">3</button>
-                            <button onclick="selectTable(this)" class="table-btn w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">5</button>
-                            <button onclick="selectTable(this)" class="table-btn w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">7</button>
-                        </div>
-                        <div class="flex gap-17">
-                            <button onclick="selectTable(this)" class="table-btn w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">2</button>
-                            <button onclick="selectTable(this)" class="table-btn w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">4</button>
-                            <button onclick="selectTable(this)" class="table-btn w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">6</button>
-                            <button onclick="selectTable(this)" class="table-btn w-20 h-20 border border-[#2D3F52] hover:bg-[#567C8D]/40">8</button>
-                        </div>
-                        
+                    <!--customer management buttons-->
+                    <div class="flex justify-end gap-3 mb-3">
+                        <button id="addCustomerBtn" onclick="openCustomerDialog(false)"
+                            class="px-3 py-2 bg-[#567C8D] text-white text-sm rounded disabled:opacity-50">Add Customer</button>
+                        <button id="editCustomerBtn" onclick="openCustomerDialog(true)" disabled
+                            class="px-3 py-2 bg-[#567C8D] text-white text-sm rounded disabled:opacity-50">Edit Customer</button>
+                        <button id="deleteCustomerBtn" onclick="deleteCustomer()" disabled
+                            class="px-3 py-2 bg-[#567C8D] text-white text-sm rounded disabled:opacity-50">Delete Customer</button>
                     </div>
-
+                    <!--restaurant tables loaded from database-->
+                    <div id="tableGrid"
+                        class="grid grid-cols-4 gap-6 w-full bg-[#F5EFEB] px-4 py-6 mb-3 outline-dotted outline-1 rounded">
+                    </div>
+                    <!--table status legend-->
+                    <div class="flex gap-4 text-xs text-[#2D3F52] mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded bg-green-200"></span>Available</div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded bg-orange-200"></span>Partially Occupied</div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded bg-red-200"></span>Full</div></div>
+                    <!--selected table information-->
+                    <div id="tableDetails"
+                        class="border border-[#2D3F52]/50 rounded p-3 mb-3 text-sm text-[#2D3F52]">
+                        <p id="selectedTableInfo" class="font-semibold">Select a table to view its details.</p>
+                        <div id="seatedCustomers" class="mt-2"></div></div>
                     <!--assign and unassign buttons, disabled until a table is selected-->
                     <div class="flex w-full justify-end px-2 gap-4">
-                        <button id="unassignBtn" disabled class="px-2 py-2 rounded bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 disabled:opacity-50 disabled:cursor-not-allowed">Unassign Table</button>
-                        <button id="assignBtn" disabled class="px-2 py-2 rounded bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 disabled:opacity-50 disabled:cursor-not-allowed">Assign Table</button>
+                        <button id="unassignBtn" onclick="unassignTable()" disabled
+                            class="px-2 py-2 rounded bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 disabled:opacity-50 disabled:cursor-not-allowed">Unassign Table</button>
+                        <button id="assignBtn" onclick="assignTable()" disabled
+                            class="px-2 py-2 rounded bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 disabled:opacity-50 disabled:cursor-not-allowed">Assign Customer</button>
                     </div>
                 </div>
-    
                 <div class="inline-flex flex-col items-center w-35/100 justify-start outline-dotted outline-1 rounded px-2 py-2">
                     <!--transition to updateOrder, a form to fill in an order-->
-                    <a href="updateOrder.html" class="w-full text-center px-2 py-2 mb-5 bg-[#567C8D] text-white rounded-lg shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90">+ Create Order</a>
-
+                    <button disabled class="w-full text-center px-2 py-2 mb-5 bg-[#567C8D] text-white rounded-lg shadow-sm disabled:opacity-50"> + Create Order</button>
                     <!--search bar to search for orders-->
                     <div class="relative rounded bg-[#F5EFEB] mb-2 w-full border border-[#2D3F52]">
                         <div class="absolute inset-y-0 start-0 flex items-center ps-2 pointer-events-none">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
                         </div>
                         <input type="search" id="search" class="w-full h-full rounded px-1 py-1 bg-transparent placeholder:text-body ps-9 pe-14" placeholder="Search by Order#"/>
-                        <button class="absolute end-1 top-0.75 px-1 py-0.5 text-sm text-white bg-[#2D3F52] hover:bg-[#2D3F52]-strong px-1 shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#2D3F52]/90 rounded">Search</button>
-                    </div>
-                       
+                        <button disabled class="absolute end-1 top-0.75 px-1 py-0.5 text-sm text-white bg-[#2D3F52] hover:bg-[#2D3F52]-strong px-1 shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#2D3F52]/90 rounded disabled:opacity-50">Search</button>
+                    </div> 
                     <!--list of orders-->
                     <div class="w-full border border-[#2D3F52] h-full mb-1 rounded">
                         <div id="orderList" class="flex flex-col w-full h-full border border-[#2D3F52] mb-1 overflow-y-scroll rounded">
-                            <button onclick="selectOrder(this)" class="order-item w-full text-left px-2 py-1.5 hover:bg-[#567C8D]/40 border-b border-black/70">Order #1 - Table 1</button>
-                            <button onclick="selectOrder(this)" class="order-item w-full text-left px-2 py-1.5 hover:bg-[#567C8D]/40 border-b border-black/70">Order #2 - Table 7</button>
-                            <button onclick="selectOrder(this)" class="order-item w-full text-left px-2 py-1.5 hover:bg-[#567C8D]/40 border-b border-black/70">Order #3 - Table 2</button>
-                        </div>
-                    </div> 
+                            <p class="p-2 text-sm text-[#567C8D]">Order management will be available after integration.</p>
+                        </div></div> 
                     <div class="flex w-full justify-end">
                         <!--disable button until an order is selected-->
                         <!--transition to updateOrder that is filled in with data parsed from database-->
@@ -90,9 +98,28 @@
                     </div>
                     
                 </div>
+                </div>
             </div>
         </main>
-
+        <!--customer management dialog-->
+        <dialog id="customerDialog" class="fixed inset-0 m-auto w-full max-w-lg rounded-lg border border-[#567C8D] bg-[#F5EFEB] p-6 shadow-xl backdrop:bg-black/40">
+            <h2 id="customerDialogTitle" class="text-xl font-semibold text-[#2D3F52] mb-4"> Add Customer</h2>
+            <form id="customerForm" onsubmit="saveCustomer(event)" class="flex flex-col gap-3">
+                <label for="customerFirst" class="font-medium">First Name *</label>
+                <input id="customerFirst" type="text" required maxlength="50"
+                    class="border rounded p-2 bg-white">
+                <label for="customerLast" class="font-medium">Last Name *</label>
+                <input id="customerLast" type="text" required maxlength="50"
+                    class="border rounded p-2 bg-white">
+                <p id="customerFormMessage" class="text-red-700 text-sm" role="status"></p>
+                <div class="flex justify-end gap-3 mt-3">
+                    <button type="button" onclick="closeCustomerDialog()"
+                        class="px-4 py-2 border rounded text-[#2D3F52]">Cancel</button>
+                    <button type="submit" id="saveCustomerBtn"
+                        class="px-4 py-2 bg-[#567C8D] text-white rounded disabled:opacity-50">Save</button>
+                </div>
+            </form>
+        </dialog>
         <!-- footer later goes into base.html?? -->
         <footer class="bg-[#F5EFEB] border-t border-slate-200 py-6 text-center text-sm text-[#2D3F52]">
             &copy; 2026 Resturant Operations Management System
@@ -100,64 +127,533 @@
 
         <!--some javascript functionalities-->
         <script>
+            let currentEmployee = null;
+            let customers = [];
+            let tables = [];
+            let seatedCustomers = [];
             let selectedTable = null;
             let selectedOrder = null;
+            let editingCustomerId = null;
+            let saving = false;
 
-            // function for persisting colour when table selected
-            function selectTable(clickedTable) {
-                const tAlreadySelected = clickedTable.classList.contains("bg-[#567C8D]/40");
-                const cSelected = customerDropdown.value != "";
-                const tables = document.querySelectorAll(".table-btn"); // use the content of "" as the condition for finding elements within the document
+            //display success and error messages
+            function showMessage(text, isError = false) {
+                const message = document.getElementById("message");
+                message.textContent = text;
+                message.className = isError
+                    ? "text-red-700 text-sm mb-3 whitespace-pre-line"
+                    : "text-[#2D3F52] text-sm mb-3 whitespace-pre-line";
+            }
+            //retrieve Django CSRF token
+            function getCookie(name) {
+                const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+                return match ? decodeURIComponent(match[2]) : null;
+            }
 
-                // clear highlights from other tables - can only press one at a time
-                tables.forEach(table => {
-                    table.classList.remove("bg-[#567C8D]/40");
+            //send requests to the backend
+            async function apiRequest(url, method = "GET", data = null) {
+                const options = {method: method, credentials: "same-origin", headers: {"Content-Type": "application/json", "X-CSRFToken": getCookie("csrftoken") || ""}
+                };
+                if (data !== null) {
+                    options.body = JSON.stringify(data);
+                }
+                const response = await fetch(url, options);
+                const result = await response.json().catch(() => ({}));
+                if (response.status === 401) {
+                    sessionStorage.removeItem("employee");
+                    window.location.href = "login.html";
+                    throw new Error("Please log in first.");
+                }
+                if (!response.ok || !result.success) {
+                    throw new Error( result.error || `Request failed (${response.status}).`);
+                }
+                return result.data;
+            }
+            //load all customer records from the database
+            async function loadCustomers(customerId = null) {
+                customers = await apiRequest("/api/customers/");
+                const dropdown = document.getElementById("customerDropdown");
+                const previousSelection = customerId ?? dropdown.value;
+                dropdown.replaceChildren(new Option("Select customer...", ""));
+                customers.forEach(customer => {
+                    dropdown.add(new Option( `${customer.first} ${customer.last} (#${customer.customer_id})`, customer.customer_id));
                 });
-
-              
-                if (tAlreadySelected) {
+                dropdown.value = String(previousSelection);
+                updateTableButtons();
+            }
+            //retrieve the selected customer
+            function getSelectedCustomer() {
+                const customerId = Number(document.getElementById("customerDropdown").value);
+                return customers.find(customer => customer.customer_id === customerId) 
+                || null;
+            }
+            //retrieve restaurant tables from the database
+            async function loadTables() {
+                tables = await apiRequest("/api/tables/");
+                if (selectedTable !== null && !tables.some(table => table.table_id === selectedTable)
+                ) 
+                {
                     selectedTable = null;
-                    document.getElementById("unassignBtn").disabled = true;
-                    document.getElementById("assignBtn").disabled = true;
+                    seatedCustomers = [];
+                }
+                renderTables();
+                updateTableButtons();
+            }
+
+            //display restaurant tables
+            function renderTables() {
+                const grid = document.getElementById("tableGrid");
+                grid.replaceChildren();
+                //preserve the original odd and even table arrangement
+                const orderedTables = [
+                    ...tables.filter(table => table.table_id % 2 !== 0),
+                    ...tables.filter(table => table.table_id % 2 === 0)
+                ];
+                orderedTables.forEach(table => {
+                    const button = document.createElement("button");
+                    const occupied = table.occupied_seats;
+                    const capacity = table.capacity;
+                    button.type = "button";
+                    button.className = "table-btn flex flex-col items-center justify-center " + "min-h-28 border border-[#2D3F52] rounded p-2 " + "hover:opacity-80 disabled:opacity-50";
+                    button.dataset.tableId = table.table_id;
+                    let tableStatus;
+                    if (occupied === 0) {
+                        button.classList.add("bg-green-200");
+                        tableStatus = "Available";
+                    }
+                    else if (occupied >= capacity) {
+                        button.classList.add("bg-red-200");
+                        tableStatus = "Full";
+                    }
+                    else {
+                        button.classList.add("bg-orange-200");
+                        tableStatus = "Occupied";
+                    }
+                    //highlight selected table
+                    if (selectedTable === table.table_id) {
+                        button.classList.add("ring-2", "ring-[#567C8D]", "ring-offset-2");
+                    }
+                    //display table number
+                    const title = document.createElement("span");
+                    title.className = "font-semibold text-lg";
+                    title.textContent = table.table_id;
+                    //display occupied and total seats
+                    const seatCount = document.createElement("span");
+                    seatCount.className = "text-sm font-medium";
+                    seatCount.textContent = `${occupied}/${capacity} seats`;
+                    //visual representation of individual seats
+                    const seats = document.createElement("div");
+                    seats.className = "flex flex-wrap justify-center gap-1 my-1";
+                    for (let i = 0; i < capacity; i++) {
+                        const seat = document.createElement("span");
+                        seat.className ="w-3 h-3 rounded-sm border border-[#2D3F52]";
+                        if (i < occupied) {
+                            seat.classList.add("bg-[#2D3F52]");
+                        }
+                        else {
+                            seat.classList.add("bg-transparent");
+                        }
+                        seats.appendChild(seat);
+                    }
+                    //display table status
+                    const status = document.createElement("span");
+                    status.className = "text-xs";
+                    status.textContent = tableStatus;
+                    button.appendChild(title);
+                    button.appendChild(seatCount);
+                    button.appendChild(seats);
+                    button.appendChild(status);
+                    button.disabled = saving;
+                    button.onclick = () =>
+                        selectTable(table.table_id);
+                    grid.appendChild(button);
+                });
+                if (!tables.length) {
+                    grid.textContent = "No restaurant tables found.";
+                }}
+            //retrieve the selected table record
+            function getSelectedTable() {
+                return tables.find(table => table.table_id === selectedTable) 
+                || null;
+            }
+                        //display selected table information
+            function renderTableDetails() {
+                const info = document.getElementById("selectedTableInfo");
+                const container = document.getElementById("seatedCustomers");
+                const table = getSelectedTable();
+                container.replaceChildren();
+                if (!table) {
+                    info.textContent = "Select a table to view its details.";
                     return;
                 }
-
-                // persist colour on clicked tables
-                clickedTable.classList.add("bg-[#567C8D]/40");
-                selectedTable = clickedTable;
-
-            
-                document.getElementById("unassignBtn").disabled = false;
-                document.getElementById("assignBtn").disabled = !cSelected;
-            }
-
-            // function for persisting colour when order selected
-            function selectOrder(clickedOrder) {
-                const oAlreadySelected = clickedOrder.classList.contains("bg-[#567C8D]/40");
-                const orders = document.querySelectorAll(".order-item");
-
-                orders.forEach(order => {
-                    order.classList.remove("bg-[#567C8D]/40");
-                });
-
-                if (oAlreadySelected) { // reset
-                    selectedOrder = null;
-                    document.getElementById("modifyBtn").disabled = true;
-                    return; // skip the rest
+                const status = seatedCustomers.length >= table.capacity ? "Full" : table.status;
+                info.textContent = `Table ${table.table_id} | ` + `${status} | ` + `Seated: ${seatedCustomers.length}/${table.capacity}`;
+                if (!seatedCustomers.length) {
+                    container.textContent = "No customers currently seated.";
+                    return;
                 }
+                seatedCustomers.forEach(customer => {
+                    const row = document.createElement("div");
+                    row.className = "flex items-center justify-between gap-3 " + "py-2 border-b border-[#2D3F52]/20";
+                    const name = document.createElement("span");
+                    name.className = "text-sm";
+                    name.textContent = `${customer.customer__first} ` + `${customer.customer__last} ` + `(#${customer.customer_id})`;
+                    //remove individual customer
+                    const removeBtn = document.createElement("button");
+                    removeBtn.type = "button";
+                    removeBtn.textContent = "Remove";
+                    removeBtn.className = "remove-customer-btn px-3 py-1 " + "bg-red-600 text-white text-sm rounded " + "hover:bg-red-700 disabled:opacity-50";
+                    removeBtn.disabled = saving;
+                    removeBtn.onclick = () => removeTableCustomer(customer);
+                    row.appendChild(name);
+                    row.appendChild(removeBtn);
+                    container.appendChild(row);
+                });
+            }
+            //retrieve customers seated at the selected table
+            async function loadTableCustomers() {
+                seatedCustomers = [];
+                if (selectedTable !== null) {
+                    seatedCustomers = await apiRequest(`/api/tables/${selectedTable}/customers/`);
+                }
+                renderTableDetails();
+                updateTableButtons();
+            }
+            //select or deselect a restaurant table
+            async function selectTable(tableId) {
+                if (saving || !currentEmployee) {
+                    return;
+                }
+                selectedTable = selectedTable === tableId ? null : tableId;
+                seatedCustomers = [];
+                saving = true;
+                renderTables();
+                updateTableButtons();
 
-                clickedOrder.classList.add("bg-[#567C8D]/40");
-                selectedOrder = clickedOrder;
-
-                document.getElementById("modifyBtn").disabled = false;
+                try {
+                    await loadTables();
+                    await loadTableCustomers();
+                    showMessage("");
+                }
+                catch (error) {
+                    selectedTable = null;
+                    seatedCustomers = [];
+                    renderTableDetails();
+                    showMessage(error.message, true);
+                }
+                finally {
+                    saving = false;
+                    renderTables();
+                    updateTableButtons();
+                }}
+            //update customer and table buttons
+            function updateTableButtons() {
+                const table = getSelectedTable();
+                const customer = getSelectedCustomer();
+                const authorized = currentEmployee?.role === "FOH";
+                const tableFull = table && seatedCustomers.length >= table.capacity;
+                const alreadySeated = customer && seatedCustomers.some(seated => seated.customer_id === customer.customer_id);
+                document.getElementById("assignBtn").disabled = saving ||!authorized || !table || !customer || tableFull || alreadySeated || !["Available", "Occupied"].includes(table?.status);
+                document.getElementById("unassignBtn").disabled = saving || !authorized || !table || seatedCustomers.length === 0;
+                document.getElementById("addCustomerBtn").disabled = saving || !authorized;
+                document.getElementById("editCustomerBtn").disabled = saving || !authorized || !customer;
+                document.getElementById("deleteCustomerBtn").disabled = saving || !authorized || !customer;
+                document.getElementById("customerDropdown").disabled = saving || !authorized;
+                document.getElementById("logoutBtn").disabled = saving || !currentEmployee;
+                document.querySelectorAll(".table-btn").forEach(button => { button.disabled = saving || !authorized;});
+                document.querySelectorAll(".remove-customer-btn").forEach(button => { button.disabled = saving || !authorized;});
+            }
+            //assign selected customer to selected table
+            async function assignTable() {
+                if (saving || currentEmployee?.role !== "FOH" || document.getElementById("assignBtn").disabled) 
+                    {
+                    return;
+                }
+                const table = getSelectedTable();
+                const customer = getSelectedCustomer();
+                if (!table || !customer) {
+                    return;
+                }
+                saving = true;
+                updateTableButtons();
+                try {
+                    await apiRequest(`/api/tables/${table.table_id}/assign/`,"POST",
+                        {customer_id: customer.customer_id}
+                    );
+                    //reload tables and seated customers
+                    try {
+                        await loadTables();
+                        await loadTableCustomers();
+                        showMessage(`${customer.first} ${customer.last} ` + `assigned to Table ${table.table_id}.`);
+                    }
+                    catch (error) {
+                        selectedTable = null;
+                        seatedCustomers = [];
+                        renderTables();
+                        renderTableDetails();
+                        showMessage(
+                            "Customer assigned. Please refresh the page.", true);
+                    }}
+                catch (error) {
+                    showMessage(error.message, true);
+                }
+                finally {
+                    saving = false;
+                    updateTableButtons();
+                }
             }
 
-            // modify selected order by transitioning to updateOrder.html with data parsed from database
-                // maybe edit within, don't go to another page - to be considered
+            //release the selected restaurant table
+            async function unassignTable() {
+                if (saving || currentEmployee?.role !== "FOH" || document.getElementById("unassignBtn").disabled) 
+                {
+                    return;
+                }
+                const table = getSelectedTable();
+                if (!table) {
+                    return;
+                }
+                //confirm table release
+                const confirmed = window.confirm(`Release Table ${table.table_id}?\n\n` + "All customers currently seated at this table " + "will be unassigned.");
+                if (!confirmed) {
+                    return;
+                }
+                saving = true;
+                updateTableButtons();
+                try {
+                    await apiRequest(`/api/tables/${table.table_id}/unassign/`, "POST");
+                    //reload tables after release
+                    try {
+                        await loadTables();
+                        await loadTableCustomers();
+                        showMessage(`Table ${table.table_id} released successfully.`);
+                    }
+                    catch (error) {
+                        selectedTable = null;
+                        seatedCustomers = [];
+                        renderTables();
+                        renderTableDetails();
+                        showMessage("Table released. Please refresh the page.", true);
+                    }}
+                catch (error) {
+                    showMessage(error.message, true);
+                }
+                finally {
+                    saving = false;
+                    updateTableButtons();
+                }}
+            //remove an individual customer from a table
+            async function removeTableCustomer(customer) {
+                if (saving || currentEmployee?.role !== "FOH" || selectedTable === null) {
+                    return;
+                }
+                const tableId = selectedTable;
+                const customerName = `${customer.customer__first} ` + `${customer.customer__last}`;
+                const confirmed = window.confirm(`Remove ${customerName} from Table ${tableId}?\n\n` + "The customer record will not be deleted."
+                );
+                if (!confirmed) {
+                    return;
+                }
+                saving = true;
+                updateTableButtons();
+                try {
+                    await apiRequest(`/api/tables/${tableId}/customers/${customer.customer_id}/`, "DELETE");
+                    //refresh table occupancy and customer list
+                    try {
+                        await loadTables();
+                        await loadTableCustomers();
+                        showMessage(`${customerName} removed from Table ${tableId}.`);
+                    }
+                    catch (error) {
+                        selectedTable = null;
+                        seatedCustomers = [];
+                        renderTables();
+                        renderTableDetails();
+                        showMessage("Customer removed. Please refresh the page.",true);
+                    }}
+                catch (error) {
+                    const message = error.message.replace("following active orders: ", "following active orders:\n• ")
+                        .replaceAll("; ", "\n• ");
+                        showMessage(message, true);
+                }
+                finally {
+                    saving = false;
+                    updateTableButtons();
+                }}
+            //open the customer management dialog
+            function openCustomerDialog(isEditing) {
+                if (saving || currentEmployee?.role !== "FOH") {
+                    return;
+                }
+                const customer = getSelectedCustomer();
+                if (isEditing && !customer) {
+                    showMessage("Select a customer first.", true);
+                    return;
+                }
+                editingCustomerId = isEditing ? customer.customer_id : null;
+                document.getElementById("customerDialogTitle").textContent = isEditing ? "Edit Customer" : "Add Customer";
+                document.getElementById("customerFirst").value = isEditing ? customer.first : "";
+                document.getElementById("customerLast").value = isEditing ? customer.last : "";
+                document.getElementById("customerFormMessage").textContent = "";
+                document.getElementById("customerDialog").showModal();
+            }
+            //close the customer dialog
+            function closeCustomerDialog() {
+                if (!saving) {
+                    document.getElementById("customerDialog").close();
+                    editingCustomerId = null;
+                }}
+            //create or update customer information
+            async function saveCustomer(event) {
+                event.preventDefault();
+                if (saving || currentEmployee?.role !== "FOH") {
+                    return;
+                }
+                const first = document.getElementById("customerFirst").value.trim();
+                const last = document.getElementById("customerLast").value.trim();
+                const message = document.getElementById("customerFormMessage");
+                //validate required fields
+                if (!first || !last) {
+                    message.textContent ="First name and last name are required.";
+                    return;
+                }
+                saving = true;
+                updateTableButtons();
+                document.getElementById("saveCustomerBtn").disabled = true;
+                message.textContent = "";
+                const isEditing = editingCustomerId !== null;
+                try {
+                    let customerId = editingCustomerId;
+                    //update existing customer
+                    if (isEditing) {
+                        await apiRequest(`/api/customers/${customerId}/`, "PUT",
+                            {first: first, last: last});
+                    }
+                    //create a new customer
+                    else {
+                        const result = await apiRequest("/api/customers/", "POST", {first: first, last: last});
+                        customerId = result.customer_id;
+                    }
+                    document.getElementById("customerDialog").close();
+                    editingCustomerId = null;
+                    //reload customer records
+                    try {
+                        await loadCustomers(customerId);
+                        if (selectedTable !== null) {
+                            await loadTableCustomers();
+                        }
+                        showMessage(isEditing ? "Customer updated successfully." : "Customer added successfully.");
+                    }
+                    catch (error) {
+                        selectedTable = null;
+                        seatedCustomers = [];
+                        renderTables();
+                        renderTableDetails();
+                        showMessage("Customer saved. Please refresh the page.", true);
+                    }}
+                catch (error) {
+                    message.textContent = error.message;
+                }
+                finally {
+                    saving = false;
+                    document.getElementById("saveCustomerBtn").disabled = false;
+                    updateTableButtons();
+                }}
+            //delete selected customer from the database
+            async function deleteCustomer() {
+                if (
+                    saving ||
+                    currentEmployee?.role !== "FOH"
+                ) {
+                    return;
+                }
+                const customer = getSelectedCustomer();
+                if (!customer) {
+                    showMessage("Select a customer first.", true);
+                    return;
+                }
+                const confirmed = window.confirm(`Are you sure you want to delete ` + `${customer.first} ${customer.last} ` + `(Customer #${customer.customer_id})?\n\n` + "This action cannot be undone.");
+                if (!confirmed) {
+                    return;
+                }
+                saving = true;
+                updateTableButtons();
+                try {
+                    await apiRequest(`/api/customers/${customer.customer_id}/`, "DELETE");
+                    //refresh customer records
+                    try {
+                        await loadCustomers("");
+                        showMessage(`${customer.first} ${customer.last} ` + "was deleted successfully.");
+                    }
+                    catch (error) {
+                        showMessage("Customer deleted. Please refresh the page.", true);
+                    }}
+                catch (error) {
+                    const message = error.message.replace("following records: ", "following records:\n• ")
+                        .replaceAll("; ", "\n• ");
+                        showMessage(message, true);
+                }
+                finally {
+                    saving = false;
+                    updateTableButtons();
+                }}
+            //log out of the application
+            async function logout() {
+                if (saving || !currentEmployee) {
+                    return;
+                }
+                saving = true;
+                updateTableButtons();
+                try {
+                    await apiRequest("/api/auth/logout/", "POST", {});
+                    sessionStorage.removeItem("employee");
+                    window.location.href = "login.html";
+                }
+                catch (error) {
+                    showMessage(error.message, true);
+                    saving = false;
+                    updateTableButtons();
+                }}
+            //initialize customer and table management
+            async function initialize() {
+                try {
+                    await apiRequest("/api/auth/csrf/");
+                    const employee = await apiRequest("/api/auth/me/");
+                    currentEmployee = employee;
+                    document.getElementById("employeeName").textContent = `${employee.first} ${employee.last} (${employee.role})`;
+                    //only FOH employees can manage customers and tables
+                    if (employee.role !== "FOH") {
+                        showMessage("Access denied. Only FOH employees can manage customers and tables.", true);
+                        updateTableButtons();
+                        return;
+                    }
+                    //load database records
+                    await loadCustomers();
+                    await loadTables();
+                    renderTableDetails();
+                    document.getElementById("ordersContent").hidden = false;
+                    updateTableButtons();
+                    showMessage("");
+                }
+                catch (error) {
+                    document.getElementById("ordersContent").hidden = true;
+                    showMessage(error.message, true);
+                    updateTableButtons();
+                }}
+            //prevent dialog closure while saving
+            document.getElementById("customerDialog").addEventListener("cancel", event => {if (saving) 
+                {event.preventDefault();
+                    }});
+            //clear selected customer when dialog is closed
+            document.getElementById("customerDialog").addEventListener(
+                "close",() => {if (!document.getElementById("customerDialog").open) {editingCustomerId = null;}}
+            );
+            //order modification will be implemented in Phase E
             function goToModify() {
-                if (!selectedOrder) return;
-                window.location.href = "updateOrder.html";
+                showMessage("Order modification is not available yet.");
             }
+            //run when the page loads
+            initialize();
         </script>
     </body>
 </html>

@@ -78,6 +78,12 @@ urlpatterns = [
         views.table_customers_view,
         name="table_customers"
     ),
+    
+    path(
+        "tables/<int:table_id>/customers/<int:customer_id>/",
+        views.table_customer_detail,
+        name="table_customer_detail"
+    ),
 
     #MENU
     path(

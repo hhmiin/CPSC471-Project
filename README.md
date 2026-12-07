@@ -95,6 +95,7 @@ To reset every password, run `python manage.py create_logins` again (or `python 
 | Management | Everything above, plus: edit stock and add ingredients, edit the menu and recipes, and use the Admin page to manage employees, roles and suppliers. |
 
 
+## Troubleshooting
 
 - **"Database operation failed" on every page:** the tables or stored procedures weren't loaded. Redo setup step 5. (On Windows PowerShell, `mysql ... < file.sql` doesn't work. Use the `SOURCE` commands instead.)
 - **"Access denied for user 'root'":** `DB_PASSWORD` in `backend/.env` doesn't match your MySQL password.

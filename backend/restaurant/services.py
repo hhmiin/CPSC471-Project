@@ -1110,24 +1110,3 @@ def remove_supplier_ingredient(supplier_id, ingredient_id):
         ingredient_id=ingredient_id
     ).delete()
     return deleted 
-# DASHBOARD AND REPORTING SERVICES
-def get_dashboard_statistics():
-    result = call_procedure(
-        "GetDashboardStatistics"
-    )
-    return result[0] if result else {}
-def get_daily_sales(date=None):
-    if date is None:
-        date = timezone.localdate()
-    result = call_procedure(
-        "GetDailySales",
-        [date]
-    )
-    return result[0] if result else {}
-def get_dashboard():
-    return {
-        "statistics": get_dashboard_statistics(),
-        "incoming_orders": get_incoming_orders(),
-        "low_stock": get_low_stock(),
-        "available_tables": get_available_tables(),
-    }

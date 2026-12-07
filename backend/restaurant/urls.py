@@ -225,18 +225,6 @@ urlpatterns = [
         name="supplier_ingredient_detail"
     ),
 
-    #DASHBOARD AND REPORTING
-    path(
-        "dashboard/",
-        views.dashboard_view,
-        name="dashboard"
-    ),
-    path(
-        "reports/daily-sales/",
-        views.daily_sales_view,
-        name="daily_sales"
-    ),
-
     #HEALTH CHECK
     path(
         "health/",

@@ -465,24 +465,6 @@ def supplier_ingredient_detail(request, supplier_id, ingredient_id):
     require_updated(services.remove_supplier_ingredient(supplier_id=supplier_id, ingredient_id=ingredient_id))
     return success_response(message="Supplier ingredient unlinked successfully")
 
-#DASHBOARD AND REPORTING ENDPOINTS
-@api_errors
-@require_http_methods(["GET"])
-@management_required
-def dashboard_view(request):
-    return success_response(services.get_dashboard())
-
-@api_errors
-@require_http_methods(["GET"])
-@management_required
-def daily_sales_view(request):
-    from datetime import date
-    sales_date = request.GET.get("date")
-    if sales_date:
-        sales_date = date.fromisoformat(sales_date)
-    return success_response(
-        services.get_daily_sales(sales_date))
-
 #APPLICATION HEALTH CHECK
 @api_errors
 @require_http_methods(["GET"])

@@ -48,12 +48,6 @@ class URLTests(SimpleTestCase):
             "/api/auth/login/"
         )
 
-    def test_dashboard_url(self):
-        self.assertEqual(
-            reverse("restaurant:dashboard"),
-            "/api/dashboard/"
-        )
-
 #tests for json responses
 class ResponseTests(SimpleTestCase):
     def test_success_response(self):
@@ -142,7 +136,7 @@ class PermissionTests(SimpleTestCase):
     ):
         mock_employee.return_value = Mock(email="employee@example.com")
         mock_role.return_value = "Management"
-        request = self.factory.get("/api/dashboard/")
+        request = self.factory.get("/api/suppliers/")
         request.session = {"employee_id": 1}
         request.user = Mock(
             is_authenticated=True,
@@ -165,7 +159,7 @@ class PermissionTests(SimpleTestCase):
     ):
         mock_employee.return_value = Mock(email="employee@example.com")
         mock_role.return_value = "FOH"
-        request = self.factory.get("/api/dashboard/")
+        request = self.factory.get("/api/suppliers/")
         request.session = {"employee_id": 1}
         request.user = Mock(
             is_authenticated=True,

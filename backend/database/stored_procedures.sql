@@ -292,7 +292,7 @@ BEGIN
     COMMIT;
 END$$
 
--- 9. get available tables
+-- 8) get available tables
 DROP PROCEDURE IF EXISTS GetAvailableTables$$
 CREATE PROCEDURE GetAvailableTables()
 BEGIN
@@ -303,9 +303,9 @@ BEGIN
     FROM RESTAURANT_TABLE
     WHERE Status = 'Available'
     ORDER BY Table_ID;
-END$$
+END
 
--- 9. get incoming orders
+-- 9) get incoming orders
 DROP PROCEDURE IF EXISTS GetIncomingOrders$$
 CREATE PROCEDURE GetIncomingOrders()
 BEGIN
@@ -331,7 +331,7 @@ BEGIN
     ORDER BY o.Order_Date_Time, oi.Line_Number;
 END$$
 
--- 10 get order history
+-- 10) restock ingredient
 DROP PROCEDURE IF EXISTS RestockIngredient$$
 CREATE PROCEDURE RestockIngredient(
     IN p_ingredient_id INT,

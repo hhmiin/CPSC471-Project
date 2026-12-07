@@ -651,64 +651,36 @@ def get_orders():
     )
 
 def get_order_details(order_id):
-    return call_procedure(
-        "GetOrderDetails",
-        [order_id]
-    )
+    return call_procedure("GetOrderDetails",[order_id])
+def get_order_information(order_id):
+    order = Order.objects.get(order_id=order_id)
+    items = list(OrderItem.objects.filter(order_id=order_id).order_by("line_number").values("line_number", "menu_item_id", "menu_item__name", "menu_item__price", "menu_item__availability", "quantity", "special_instructions"))
+    for item in items:
+        item["subtotal"] = (item["quantity"] * item["menu_item__price"])
+    total = sum((item["subtotal"] for item in items), Decimal("0.00"))
+    return {"order_id": order.order_id, "order_status": order.order_status, "order_date_time": order.order_date_time, "customer_id": order.customer_id, "customer_name": (f"{order.customer.first} {order.customer.last}"),
+        "table_id": order.table_id, "employee_id": order.employee_id, "boh_employee_id": order.boh_employee_id, "items": items, "total": total}
 
 def get_order_total(order_id):
-    result = call_procedure(
-        "CalculateOrderTotal",
-        [order_id]
-    )
+    result = call_procedure("CalculateOrderTotal", [order_id])
     if result:
         return result[0]
-    return {
-        "Order_ID": order_id,
-        "Order_Total": Decimal("0.00")
-    }
+    return {"Order_ID": order_id, "Order_Total": Decimal("0.00")}
 
 @transaction.atomic
-def create_order(
-    customer_id,
-    employee_id,
-    table_id,
-    items
-):
+def create_order(customer_id, employee_id, table_id,items):
     if not items:
-        raise ValueError(
-            "An order must contain at least one item"
-        )
-    if not Employee.objects.filter(
-        employee_id=employee_id
-    ).exists():
+        raise ValueError("An order must contain at least one item")
+    if not Employee.objects.filter(employee_id=employee_id).exists():
         raise ValueError("Employee does not exist")
-    if not Customer.objects.filter(
-        customer_id=customer_id
-    ).exists():
+    if not Customer.objects.filter(customer_id=customer_id).exists():
         raise ValueError("Customer does not exist")
     if table_id is not None:
-        table = RestaurantTable.objects.select_for_update().get(
-            table_id=table_id
-        )
-        if table.status != "Occupied":
-            raise ValueError(
-                "Customer must be seated before ordering"
-            )
-        if not Seats.objects.filter(
-            table_id=table_id,
-            customer_id=customer_id
-        ).exists():
-            raise ValueError(
-                "Customer is not seated at this table"
-            )
-    order = Order.objects.create(
-        customer_id=customer_id,
-        employee_id=employee_id,
-        table_id=table_id,
-        order_status="Pending",
-        order_date_time=timezone.now()
-    )
+        table = RestaurantTable.objects.select_for_update().get(table_id=table_id)
+        if table.status != "Occupied":raise ValueError("Customer must be seated before ordering")
+        if not Seats.objects.filter(table_id=table_id, customer_id=customer_id).exists():
+            raise ValueError("Customer is not seated at this table")
+    order = Order.objects.create(customer_id=customer_id, employee_id=employee_id, table_id=table_id, order_status="Pending", order_date_time=timezone.now())
     for line_number, item in enumerate(items, start=1):
         quantity = int(item["quantity"])
         if quantity <= 0:

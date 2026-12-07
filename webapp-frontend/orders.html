@@ -30,6 +30,11 @@
             <p id="message" role="status" class="text-sm mb-3 text-[#2D3F52]">
                 Checking permissions...</p>
             <div id="ordersContent" hidden>
+                <!--management read-only indicator-->
+                <p id="readOnlyNotice" hidden
+                    class="mb-4 p-2 rounded border border-[#567C8D] bg-[#C8D9E6]/40 text-sm text-[#2D3F52]">
+                    Management View — Customer, table and order information is read-only.
+                </p>
                 <div class="flex w-full justify-center gap-10">
                 <!--table selection grid-->
                 <div class="inline-flex flex-col w-65/100 h-full justify-center">
@@ -77,24 +82,43 @@
                 </div>
                 <div class="inline-flex flex-col items-center w-35/100 justify-start outline-dotted outline-1 rounded px-2 py-2">
                     <!--transition to updateOrder, a form to fill in an order-->
-                    <button disabled class="w-full text-center px-2 py-2 mb-5 bg-[#567C8D] text-white rounded-lg shadow-sm disabled:opacity-50"> + Create Order</button>
+                    <button id="createOrderBtn" onclick="goToCreate()" disabled
+                        class="w-full text-center px-2 py-2 mb-5 bg-[#567C8D] text-white rounded-lg shadow-sm hover:bg-[#567C8D]/90 disabled:opacity-50">+ Create Order</button>
                     <!--search bar to search for orders-->
                     <div class="relative rounded bg-[#F5EFEB] mb-2 w-full border border-[#2D3F52]">
                         <div class="absolute inset-y-0 start-0 flex items-center ps-2 pointer-events-none">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
                         </div>
-                        <input type="search" id="search" class="w-full h-full rounded px-1 py-1 bg-transparent placeholder:text-body ps-9 pe-14" placeholder="Search by Order#"/>
-                        <button disabled class="absolute end-1 top-0.75 px-1 py-0.5 text-sm text-white bg-[#2D3F52] hover:bg-[#2D3F52]-strong px-1 shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#2D3F52]/90 rounded disabled:opacity-50">Search</button>
+                        <input type="search" id="search"
+                            onkeydown="if(event.key === 'Enter') searchOrders()"
+                            class="w-full h-full rounded px-1 py-1 bg-transparent placeholder:text-body ps-9 pe-14"
+                            placeholder="Search by Order#"/>
+                        <button id="searchBtn" onclick="searchOrders()" disabled
+                            class="absolute end-1 top-0.75 px-1 py-0.5 text-sm text-white bg-[#2D3F52] hover:bg-[#2D3F52]/90 rounded disabled:opacity-50">Search</button>
                     </div> 
+                    <!--filter orders by status-->
+                    <select id="orderStatusFilter" onchange="renderOrders()"
+                        class="w-full border border-[#2D3F52] rounded p-2 text-sm mb-2">
+                        <option value="">All Statuses</option>
+                        <option value="Pending">Pending</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Ready">Ready</option>
+                        <option value="Completed">Completed</option>
+                        <option value="Cancelled">Cancelled</option>
+                    </select>
                     <!--list of orders-->
                     <div class="w-full border border-[#2D3F52] h-full mb-1 rounded">
-                        <div id="orderList" class="flex flex-col w-full h-full border border-[#2D3F52] mb-1 overflow-y-scroll rounded">
-                            <p class="p-2 text-sm text-[#567C8D]">Order management will be available after integration.</p>
-                        </div></div> 
-                    <div class="flex w-full justify-end">
-                        <!--disable button until an order is selected-->
-                        <!--transition to updateOrder that is filled in with data parsed from database-->
-                        <button id="modifyBtn" onclick="goToModify()" disabled class="px-4 py-2 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded disabled:opacity-50 disabled:cursor-not-allowed">Modify Order</button>
+                        <div id="orderList" class="flex flex-col w-full max-h-[450px] overflow-y-auto rounded"></div></div>
+                    <!--order management buttons-->
+                    <div class="flex flex-col w-full gap-2 mt-2">
+                        <button id="viewOrderBtn" onclick="goToView()" disabled
+                            class="w-full px-4 py-2 bg-[#567C8D] text-white text-sm rounded disabled:opacity-50">View Order</button>
+                                                <button id="modifyBtn" onclick="goToModify()" disabled
+                            class="w-full px-4 py-2 bg-[#567C8D] text-white text-sm rounded disabled:opacity-50">Modify Order</button>
+                        <button id="cancelOrderBtn" onclick="cancelSelectedOrder()" disabled
+                            class="hidden w-full px-4 py-2 bg-red-600 text-white text-sm rounded disabled:opacity-50">Cancel Order</button>
+                        <button id="completeOrderBtn" onclick="completeSelectedOrder()" disabled
+                            class="hidden w-full px-4 py-2 bg-green-700 text-white text-sm rounded disabled:opacity-50">Complete Order</button>
                     </div>
                     
                 </div>
@@ -133,9 +157,9 @@
             let seatedCustomers = [];
             let selectedTable = null;
             let selectedOrder = null;
+            let orders = [];
             let editingCustomerId = null;
             let saving = false;
-
             //display success and error messages
             function showMessage(text, isError = false) {
                 const message = document.getElementById("message");
@@ -321,7 +345,7 @@
             }
             //select or deselect a restaurant table
             async function selectTable(tableId) {
-                if (saving || !currentEmployee) {
+                if (saving || !["FOH", "Management"].includes(currentEmployee?.role)) {
                     return;
                 }
                 selectedTable = selectedTable === tableId ? null : tableId;
@@ -351,17 +375,28 @@
                 const table = getSelectedTable();
                 const customer = getSelectedCustomer();
                 const authorized = currentEmployee?.role === "FOH";
+                const canView = ["FOH", "Management"].includes(currentEmployee?.role);
                 const tableFull = table && seatedCustomers.length >= table.capacity;
                 const alreadySeated = customer && seatedCustomers.some(seated => seated.customer_id === customer.customer_id);
-                document.getElementById("assignBtn").disabled = saving ||!authorized || !table || !customer || tableFull || alreadySeated || !["Available", "Occupied"].includes(table?.status);
+                document.getElementById("assignBtn").disabled = saving || !authorized || !table || !customer || tableFull || alreadySeated || !["Available", "Occupied"].includes(table?.status);
                 document.getElementById("unassignBtn").disabled = saving || !authorized || !table || seatedCustomers.length === 0;
                 document.getElementById("addCustomerBtn").disabled = saving || !authorized;
                 document.getElementById("editCustomerBtn").disabled = saving || !authorized || !customer;
                 document.getElementById("deleteCustomerBtn").disabled = saving || !authorized || !customer;
-                document.getElementById("customerDropdown").disabled = saving || !authorized;
+                //hide modification buttons from management
+                ["assignBtn", "unassignBtn", "addCustomerBtn", "editCustomerBtn", "deleteCustomerBtn"].forEach(id => {
+                    document.getElementById(id).classList.toggle("hidden", !authorized);
+                });
+                document.getElementById("customerDropdown").disabled = saving || !canView;
                 document.getElementById("logoutBtn").disabled = saving || !currentEmployee;
-                document.querySelectorAll(".table-btn").forEach(button => { button.disabled = saving || !authorized;});
-                document.querySelectorAll(".remove-customer-btn").forEach(button => { button.disabled = saving || !authorized;});
+                document.querySelectorAll(".table-btn").forEach(button => {
+                    button.disabled = saving || !canView;
+                });
+                document.querySelectorAll(".remove-customer-btn").forEach(button => {
+                    button.disabled = saving || !authorized;
+                    button.classList.toggle("hidden", !authorized);
+                });
+                updateOrderButtons();
             }
             //assign selected customer to selected table
             async function assignTable() {
@@ -539,9 +574,11 @@
                     //reload customer records
                     try {
                         await loadCustomers(customerId);
-                        if (selectedTable !== null) {
+                        if (selectedTable !== null) 
+                        {
                             await loadTableCustomers();
                         }
+                        await loadOrders();
                         showMessage(isEditing ? "Customer updated successfully." : "Customer added successfully.");
                     }
                     catch (error) {
@@ -614,44 +651,277 @@
                     saving = false;
                     updateTableButtons();
                 }}
-            //initialize customer and table management
+            //initialize customer, table and order management
             async function initialize() {
                 try {
                     await apiRequest("/api/auth/csrf/");
                     const employee = await apiRequest("/api/auth/me/");
                     currentEmployee = employee;
                     document.getElementById("employeeName").textContent = `${employee.first} ${employee.last} (${employee.role})`;
-                    //only FOH employees can manage customers and tables
-                    if (employee.role !== "FOH") {
-                        showMessage("Access denied. Only FOH employees can manage customers and tables.", true);
+                     //only FOH and management can access the orders page
+                    if (!["FOH", "Management"].includes(employee.role)) 
+                    {
+                        showMessage("Access denied. Only FOH and management can access orders.", true);
                         updateTableButtons();
                         return;
                     }
+                    //management can view records without modifying them
+                    document.getElementById("readOnlyNotice").hidden =
+                        employee.role !== "Management";
                     //load database records
                     await loadCustomers();
                     await loadTables();
+                    await loadOrders();
                     renderTableDetails();
                     document.getElementById("ordersContent").hidden = false;
+                    //highlight an order after successful submission
+                    const savedOrderId = Number(new URLSearchParams(window.location.search).get("saved_order"));
+                    if (savedOrderId > 0 && orders.some(order => order.order_id === savedOrderId)) 
+                    {
+                        selectedOrder = savedOrderId;
+                        renderOrders();
+                        showMessage(`Order #${savedOrderId} saved successfully.`);
+                        window.history.replaceState({}, "", "orders.html");
+                    }
+                    else 
+                    {
+                        showMessage("");
+                    }
                     updateTableButtons();
-                    showMessage("");
                 }
                 catch (error) {
                     document.getElementById("ordersContent").hidden = true;
                     showMessage(error.message, true);
                     updateTableButtons();
                 }}
+
+            //load orders from the database
+            async function loadOrders() {
+                const search = document.getElementById("search").value.trim();
+                const url = search ? `/api/orders/?search=${encodeURIComponent(search)}` : "/api/orders/";
+                orders = await apiRequest(url);
+                if (!orders.some(order => order.order_id === selectedOrder)) {
+                    selectedOrder = null;
+                }
+                renderOrders();
+            }
+            //retrieve the selected order
+            function getSelectedOrder() {
+                return orders.find(order => order.order_id === selectedOrder) || null;
+            }
+
+            //display database orders
+            function renderOrders() {
+                const container = document.getElementById("orderList");
+                const statusFilter = document.getElementById("orderStatusFilter").value;
+                const filteredOrders = orders.filter(order => !statusFilter || order.order_status === statusFilter);
+                if (!filteredOrders.some(order => order.order_id === selectedOrder
+                )) {
+                    selectedOrder = null;}
+                container.replaceChildren();
+                const statusColours = {
+                    "Pending": "bg-yellow-200", "In Progress": "bg-blue-200", "Ready": "bg-green-200", "Completed": "bg-slate-200", "Cancelled": "bg-red-200"};
+
+                filteredOrders.forEach(order => {
+                    const button = document.createElement("button");
+                    button.type = "button";
+                    button.className = "order-item w-full text-left px-3 py-3 " + "hover:bg-[#567C8D]/20 border-b " + "border-[#2D3F52]/50 disabled:opacity-50";
+                    //highlight selected order
+                    if (selectedOrder === order.order_id) {
+                        button.classList.add("bg-[#C8D9E6]");
+                    }
+                    //display order number and table
+                    const title = document.createElement("p");
+                    title.className = "font-semibold text-sm";
+                    title.textContent = `Order #${order.order_id} — ` + (order.table_id === null ? "Takeout" : `Table ${order.table_id}`);
+                    //display customer name
+                    const customer = document.createElement("p");
+                    customer.className = "text-sm";
+                    customer.textContent = `${order.customer__first} ${order.customer__last}`;
+                    //display order date and time
+                    const date = document.createElement("p");
+                    date.className = "text-xs text-[#567C8D] mb-1";
+                    date.textContent = new Date(order.order_date_time).toLocaleString();
+                    //display order status
+                    const status = document.createElement("span");
+                    status.className = "inline-block px-2 py-1 rounded text-xs " + (statusColours[order.order_status] || "bg-slate-200");
+                    status.textContent = order.order_status;
+                    button.appendChild(title);
+                    button.appendChild(customer);
+                    button.appendChild(date);
+                    button.appendChild(status);
+                    button.disabled = saving;
+                    button.onclick = () => selectOrder(order.order_id);
+                    container.appendChild(button);
+                });
+                if (!filteredOrders.length) {
+                    container.textContent = "No orders found.";
+                }
+                updateOrderButtons();
+            }
+
+            //select or deselect an order
+            function selectOrder(orderId) {
+                if (saving || !["FOH", "Management"].includes(currentEmployee?.role)) {
+                    return;
+                }
+                selectedOrder = selectedOrder === orderId ? null : orderId;
+                renderOrders();
+            }
+            //search orders by order number
+            async function searchOrders() {
+                if (saving || !["FOH", "Management"].includes(currentEmployee?.role)) 
+                {
+                    return;
+                }
+                saving = true;
+                updateTableButtons();
+                try {
+                    await loadOrders();
+                    showMessage("");
+                }
+                catch (error) {
+                    showMessage(error.message, true);
+                }
+                finally {
+                    saving = false;
+                    updateTableButtons();
+                }
+            }
+            //control order management buttons
+            function updateOrderButtons() {
+                const order = getSelectedOrder();
+                const authorized = currentEmployee?.role === "FOH";
+                const canView = ["FOH", "Management"].includes(currentEmployee?.role);
+                const pending = order?.order_status === "Pending";
+                const ready = order?.order_status === "Ready";
+                document.getElementById("createOrderBtn").disabled = saving || !authorized;
+                document.getElementById("createOrderBtn").classList.toggle("hidden", !authorized);
+                document.getElementById("searchBtn").disabled = saving || !canView;
+                document.getElementById("search").disabled = saving || !canView;
+                document.getElementById("orderStatusFilter").disabled = saving || !canView;
+                document.getElementById("viewOrderBtn").disabled = saving || !canView || !order;
+                document.getElementById("modifyBtn").disabled = saving || !authorized || !pending;
+                document.getElementById("modifyBtn").classList.toggle("hidden", !authorized);
+                const cancelBtn = document.getElementById("cancelOrderBtn");
+                cancelBtn.classList.toggle("hidden", !authorized || !pending);
+                cancelBtn.disabled = saving || !authorized || !pending;
+                const completeBtn = document.getElementById("completeOrderBtn");
+                completeBtn.classList.toggle("hidden", !authorized || !ready);
+                completeBtn.disabled = saving || !authorized || !ready;
+                document.querySelectorAll(".order-item").forEach(button => {
+                    button.disabled = saving || !canView;
+                });
+            }
+            //navigate to create a new order
+            function goToCreate() {
+                if (saving || currentEmployee?.role !== "FOH") 
+                {
+                    return;
+                }
+                const params = new URLSearchParams();
+                const customer = getSelectedCustomer();
+                if (customer) 
+                {
+                    params.set("customer_id", customer.customer_id);
+                }
+                //only preselect a table if the customer is seated there
+                if (customer && selectedTable !== null && seatedCustomers.some(seated => seated.customer_id === customer.customer_id)) 
+                {
+                    params.set( "table_id", selectedTable);
+                }
+                const query = params.toString();
+                window.location.href = "updateOrder.html" + (query ? `?${query}` : "");
+            }
+
+            //view an existing order
+            function goToView() {
+                if (saving || !["FOH", "Management"].includes(currentEmployee?.role) || selectedOrder === null) {
+                    return;
+                }
+                window.location.href = `updateOrder.html?order_id=${selectedOrder}&mode=view`;
+            }
+
+            //modify an existing pending order
+            function goToModify() {
+                const order = getSelectedOrder();
+                if (saving || currentEmployee?.role !== "FOH" || order?.order_status !== "Pending") 
+                {
+                    return;
+                }
+                window.location.href = `updateOrder.html?order_id=${order.order_id}`;
+            }
+
+            //cancel a selected pending order
+            async function cancelSelectedOrder() {
+                const order = getSelectedOrder();
+                if (saving || currentEmployee?.role !== "FOH" || order?.order_status !== "Pending") 
+                {
+                    return;
+                }
+                if (!window.confirm(`Cancel Order #${order.order_id}?\n\n` + "This action cannot be undone.")) 
+                {
+                    return;
+                }
+                await changeOrderStatus(order, "Cancelled");
+            }
+
+            //complete a selected ready order
+            async function completeSelectedOrder() {
+                const order = getSelectedOrder();
+                if (saving || currentEmployee?.role !== "FOH" || order?.order_status !== "Ready") 
+                {
+                    return;
+                }
+                if (!window.confirm(`Mark Order #${order.order_id} as completed?`)) 
+                    {
+                    return;
+                }
+                await changeOrderStatus(order, "Completed");
+            }
+
+            //update the status of an order
+            async function changeOrderStatus(order, status) {
+                if (saving || currentEmployee?.role !== "FOH") {
+                    return;
+                }
+                saving = true;
+                updateTableButtons();
+                try {
+                    await apiRequest(`/api/orders/${order.order_id}/status/`, "PATCH", {status: status});
+                    try {
+                        await loadOrders();
+                        showMessage(`Order #${order.order_id} ` + `marked as ${status.toLowerCase()}.`
+                        );
+                    }
+                    catch (error) 
+                    {
+                        selectedOrder = null;
+                        orders = [];
+                        renderOrders();
+                        showMessage("Order status updated. Please refresh the page.", true);
+                    }}
+                catch (error) {
+                    showMessage(error.message, true);
+                }
+                finally {
+                    saving = false;
+                    updateTableButtons();
+                }}
             //prevent dialog closure while saving
-            document.getElementById("customerDialog").addEventListener("cancel", event => {if (saving) 
-                {event.preventDefault();
-                    }});
+            document.getElementById("customerDialog").addEventListener(
+                "cancel", event => {if (saving) 
+                    {
+                        event.preventDefault();
+                    }}
+            );
             //clear selected customer when dialog is closed
             document.getElementById("customerDialog").addEventListener(
-                "close",() => {if (!document.getElementById("customerDialog").open) {editingCustomerId = null;}}
+                "close", () => {if (!document.getElementById("customerDialog").open) 
+                    {
+                        editingCustomerId = null;
+                    }}
             );
-            //order modification will be implemented in Phase E
-            function goToModify() {
-                showMessage("Order modification is not available yet.");
-            }
             //run when the page loads
             initialize();
         </script>

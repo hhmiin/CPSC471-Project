@@ -136,10 +136,12 @@ def employee_detail(request, employee_id):
 #CUSTOMER ENDPOINTS
 @api_errors
 @require_http_methods(["GET", "POST"])
-@foh_required
+@any_employee_required
 def customers_view(request):
     if request.method == "GET":
+        require_role(request, "FOH", "Management")
         return success_response(services.get_customers())
+    require_role(request, "FOH")
     data = get_request_data(request)
     customer_id = services.create_customer(first=data["first"], last=data["last"])
     return success_response(data={"customer_id": customer_id}, message="Customer created successfully", status=201)
@@ -190,8 +192,9 @@ def unassign_table_view(request, table_id):
 
 @api_errors
 @require_http_methods(["GET"])
-@foh_required
+@any_employee_required
 def table_customers_view(request, table_id):
+    require_role(request, "FOH", "Management")
     return success_response(services.get_table_customers(table_id))
 
 @api_errors
@@ -275,13 +278,16 @@ def orders_view(request):
 @any_employee_required
 def order_detail(request, order_id):
     Order.objects.get(order_id=order_id)
+    #retrieve complete order information
     if request.method == "GET":
-        return success_response({"items": services.get_order_details(order_id), "total": services.get_order_total(order_id)})
+        return success_response({"items": services.get_order_details(order_id), "total": services.get_order_total(order_id), "order": services.get_order_information(order_id)})
     require_role(request, "FOH")
+    #modify pending orders
     if request.method == "PUT":
         data = get_request_data(request)
         services.update_order_items(order_id=order_id, items=data["items"])
         return success_response(message="Order updated successfully")
+    #cancel pending orders
     services.cancel_order(order_id)
     return success_response(message="Order cancelled successfully")
 

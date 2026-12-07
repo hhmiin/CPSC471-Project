@@ -95,6 +95,9 @@
                     //only BOH and management can access inventory
                     document.getElementById("inventoryBtn").hidden =
                         employee.role === "FOH";
+                    //only FOH and management can access orders
+                    document.getElementById("ordersBtn").hidden =
+                        !["FOH", "Management"].includes(employee.role);
                     //display navigation after verifying permissions
                     document.getElementById("navigation").hidden = false;
                     document.getElementById("logoutBtn").disabled = false;

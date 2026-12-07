@@ -19,73 +19,86 @@
                 </a>
 
                 <div class="space-x-2 text-sm font-medium text-slate-600">
-                    <a href="admin.html" class="px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Admin</a>
+                    <span id="employeeName"></span>
+                    <button onclick="logout()" id="logoutBtn" disabled
+                        class="px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded disabled:opacity-50">Logout</button>
                 </div>
             </nav>
         </header>
 
         <!-- main content differs by page -->
-        <main class="flex-1 flex flex-col max-w-6xl w-full mx-auto px-10 py-10 overflow-y-scroll gap-2">
-            <div class="flex-1 min-h-0 outline-dotted outline-1 px-2 py-2 space-y-2">
-                
-                <!--dynamically change the number in the backend-->
-                <label class="block w-full text-center text-xl font-bold">Order #<span>1</span></label>
-
-                <!--select table dropdown-->
-                <div class="flex">
-                    <select name="" id="tableDropdown" class="w-full border border-[#2D3F52] text-[#2D3F52] text-sm rounded-lg">
-                        <!--add all seated tables - parse from backend-->
-                        <option value="" disabled selected>Select a table...</option>
-                        <option value="1">Table 1</option>
-                        <option value="2">Table 2</option>
-                        <option value="3">Table 3</option>
-                    </select>
-                </div>
-
-                <!--selection rectangles for everything on the menu-->
-                <div id="menu-grid" class="grid grid-cols-3 lg:grid-cols-3 gap-3">
-                    <!--sample items - repeat for all in database-->
-                    <div class="order-item border border-[#2D3F52] p-2 rounded-lg hover:bg-[#C8D9E6]/60">
-                        <label class="font-semibold">Burger</label>
-                        <p class="text-sm flex items-center justify-between">Quantity: 
-                            <button class="minus-btn"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14" /></svg></button>
-                            <span>0</span>
-                            <button class="plus-btn"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg></button>                            
+        <main class="flex-1 flex flex-col max-w-6xl w-full mx-auto px-10 py-10 gap-2">
+            <p id="message" role="status"
+                class="text-sm text-[#2D3F52] whitespace-pre-line">
+                Checking permissions...
+            </p>
+            <div id="orderContent" hidden>
+                <div class="outline-dotted outline-1 px-4 py-4 space-y-4 rounded">
+                    <!--dynamically display the order number-->
+                    <h1 id="orderTitle"
+                        class="block w-full text-center text-xl font-bold">
+                        Create Order</h1>
+                    <p id="orderStatus"
+                        class="text-center text-sm text-[#567C8D]"></p>
+                    <!--select customer-->
+                    <div>
+                        <label for="customerDropdown"
+                            class="font-semibold text-sm">
+                            Customer</label>
+                        <select id="customerDropdown" onchange="customerChanged()"
+                            class="w-full border border-[#2D3F52] text-[#2D3F52] text-sm rounded-lg p-2">
+                            <option value="">Select a customer...</option>
+                        </select>
+                    </div>
+                    <!--select dine-in or takeout-->
+                    <div>
+                        <label for="orderType"
+                            class="font-semibold text-sm">Order Type</label>
+                        <select id="orderType" onchange="orderTypeChanged()"
+                            class="w-full border border-[#2D3F52] text-[#2D3F52] text-sm rounded-lg p-2">
+                            <option value="dine-in">Dine-in</option>
+                            <option value="takeout">Takeout</option>
+                        </select>
+                    </div>
+                    <!--select table dropdown-->
+                    <div id="tableSection">
+                        <label for="tableDropdown"
+                            class="font-semibold text-sm">Table</label>
+                        <select id="tableDropdown" onchange="updateButtons()"
+                            class="w-full border border-[#2D3F52] text-[#2D3F52] text-sm rounded-lg p-2">
+                            <option value="">Select a table...</option>
+                        </select>
+                        <p id="tableHint"
+                            class="text-xs text-[#567C8D] mt-1">
                         </p>
-                        <input type="text" placeholder="Special instructions..." class="special-instructions mt-1 w-full rounded-md border border-slate-400 bg-white/70 px-2.5 py-1.5 text-xs text-[#111827] placeholder:text-slate-500 focus:border-[#567C8D] focus:outline-none"/>
                     </div>
-                    <div class="order-item border border-[#2D3F52] p-2 rounded-lg hover:bg-[#C8D9E6]/60">
-                        <label class="font-semibold">Fries</label>
-                        <p class="text-sm flex items-center justify-between">Quantity: 
-                            <button class="minus-btn"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14" /></svg></button>
-                            <span>0</span>
-                            <button class="plus-btn"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg></button>                            
-                        </p> 
-                        <input type="text" placeholder="Special instructions..." class="special-instructions mt-1 w-full rounded-md border border-slate-400 bg-white/70 px-2.5 py-1.5 text-xs text-[#111827] placeholder:text-slate-500 focus:border-[#567C8D] focus:outline-none"/>
+                    <!--selection rectangles for everything on the menu-->
+                    <h2 class="font-semibold text-lg">Menu Items</h2>
+                    <div id="menu-grid"
+                        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     </div>
-                    <div class="order-item border border-[#2D3F52] p-2 rounded-lg hover:bg-[#C8D9E6]/60">
-                        <label class="font-semibold">Sparkling Lemonade</label>
-                        <p class="text-sm flex items-center justify-between">Quantity: 
-                            <button class="minus-btn"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14" /></svg></button>
-                            <span>0</span>
-                            <button class="plus-btn"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg></button>                            
-                        </p>  
-                        <input type="text" placeholder="Special instructions..." class="special-instructions mt-1 w-full rounded-md border border-slate-400 bg-white/70 px-2.5 py-1.5 text-xs text-[#111827] placeholder:text-slate-500 focus:border-[#567C8D] focus:outline-none"/>
-                    </div>
-                    <div class="order-item border border-[#2D3F52] p-2 rounded-lg hover:bg-[#C8D9E6]/60">
-                        <label class="font-semibold">Chicken Burger</label>
-                        <p class="text-sm flex items-center justify-between">Quantity: 
-                            <button class="minus-btn"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14" /></svg></button>
-                            <span>0</span>
-                            <button class="plus-btn"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg></button>                            
-                        </p> 
-                        <input type="text" placeholder="Special instructions..." class="special-instructions mt-1 w-full rounded-md border border-slate-400 bg-white/70 px-2.5 py-1.5 text-xs text-[#111827] placeholder:text-slate-500 focus:border-[#567C8D] focus:outline-none"/>
+                    <!--order summary-->
+                    <div class="border-t border-[#2D3F52]/50 pt-3">
+                        <div class="flex justify-between text-sm">
+                            <span>Total Items</span>
+                            <span id="totalItems">0</span>
+                        </div>
+                        <div class="flex justify-between font-bold text-lg mt-2">
+                            <span>Order Total</span>
+                            <span id="orderTotal">$0.00</span>
+                        </div>
                     </div>
                 </div>
-            </div>
-            <!--submit order to create it - log in database-->
-            <div class="flex justify-end">
-                    <button class="bg-[#567C8D] px-4 py-1 text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Submit</button>
+                <!--submit order to create it - log in database-->
+                <div class="flex justify-end gap-3 mt-4">
+                    <button id="backBtn" onclick="goBack()"
+                        class="px-4 py-2 border border-[#2D3F52] rounded disabled:opacity-50">
+                        Back</button>
+                    <button id="submitBtn" onclick="submitOrder()" disabled
+                        class="bg-[#567C8D] px-4 py-2 text-white shadow-sm hover:bg-[#567C8D]/90 rounded disabled:opacity-50">
+                        Submit Order
+                    </button>
+                </div>
             </div>
         </main>
 
@@ -96,23 +109,525 @@
 
         <!--some javascript functionalities-->
         <script>
-            // function to increase and decrease quantity of each item when + or - clicked
-            document.querySelectorAll(".order-item").forEach(item => {
-                const quan = item.querySelector("span");
-                const plus = item.querySelector(".plus-btn");
-                const minus = item.querySelector(".minus-btn");
+            let currentEmployee = null;
+            let customers = [];
+            let tables = [];
+            let menuItems = [];
+            let orderItems = [];
+            let currentOrder = null;
+            let readOnly = false;
+            let saving = false;
+            //retrieve order information from the URL
+            const params = new URLSearchParams(window.location.search);
+            const requestedOrderId = params.get("order_id");
+            const editingOrderId = requestedOrderId === null ? null : Number(requestedOrderId);
+            const viewMode = params.get("mode") === "view";
+            //display success and error messages
+            function showMessage(text, isError = false) {
+                const message = document.getElementById("message");
+                message.textContent = text;
+                message.className = isError ? "text-red-700 text-sm whitespace-pre-line" : "text-[#2D3F52] text-sm whitespace-pre-line";}
+            //retrieve Django CSRF token
+            function getCookie(name) {
+                const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+                return match ? decodeURIComponent(match[2]) : null;
+            }
+            //send requests to the backend
+            async function apiRequest(url, method = "GET", data = null) {
+                const options = {method: method, credentials: "same-origin", headers: {"Content-Type": "application/json", "X-CSRFToken": getCookie("csrftoken") || ""}};
+                if (data !== null) {
+                    options.body = JSON.stringify(data);
+                }
+                const response = await fetch(url, options);
+                const result = await response.json().catch(() => ({}));
+                if (response.status === 401) {
+                    sessionStorage.removeItem("employee");
+                    window.location.href = "login.html";
+                    throw new Error("Please log in first.");
+                }
+                if (!response.ok || !result.success) {
+                    throw new Error(result.error || `Request failed (${response.status}).`);
+                }
+                return result.data;
+            }
+                        //retrieve customer and table records
+            async function loadSelections() {
+                customers = await apiRequest("/api/customers/");
+                tables = await apiRequest("/api/tables/");
 
-                plus.addEventListener("click", () => {
-                    quan.textContent = Number(quan.textContent) + 1;
+                const dropdown =
+                    document.getElementById("customerDropdown");
+
+                dropdown.replaceChildren(
+                    new Option("Select a customer...", "")
+                );
+
+                customers.forEach(customer => {
+                    dropdown.add(
+                        new Option(
+                            `${customer.first} ${customer.last} (#${customer.customer_id})`,
+                            customer.customer_id
+                        )
+                    );
                 });
-                minus.addEventListener("click", () => {
-                    const current = Number(quan.textContent);
-                    if (current > 0) {
-                        quan.textContent = Number(quan.textContent) - 1;
+            }
+
+            //retrieve tables where the selected customer is seated
+            async function loadCustomerTables(preferredTableId = null) {
+                const customerId = Number(
+                    document.getElementById("customerDropdown").value
+                );
+
+                const dropdown =
+                    document.getElementById("tableDropdown");
+
+                const hint =
+                    document.getElementById("tableHint");
+
+                dropdown.replaceChildren(
+                    new Option("Select a table...", "")
+                );
+
+                hint.textContent = "";
+
+                if (!customerId) {
+                    hint.textContent =
+                        "Select a customer first.";
+
+                    return;
+                }
+
+                //refresh table information
+                tables = await apiRequest("/api/tables/");
+
+                const occupiedTables = tables.filter(
+                    table => table.status === "Occupied"
+                );
+
+                //check seating records for each occupied table
+                const matchingTables = await Promise.all(
+                    occupiedTables.map(async table => {
+                        const seated = await apiRequest(
+                            `/api/tables/${table.table_id}/customers/`
+                        );
+
+                        return seated.some(
+                            customer => customer.customer_id === customerId
+                        )
+                            ? table
+                            : null;
+                    })
+                );
+
+                const choices = matchingTables.filter(
+                    table => table !== null
+                );
+
+                choices.forEach(table => {
+                    dropdown.add(
+                        new Option(
+                            `Table ${table.table_id}`,
+                            table.table_id
+                        )
+                    );
+                });
+
+                //automatically select the customer's table
+                if (
+                    preferredTableId !== null &&
+                    choices.some(table => table.table_id === Number(preferredTableId))
+                ) {
+                    dropdown.value = String(preferredTableId);
+                }
+                else if (choices.length === 1) {
+                    dropdown.value = String(choices[0].table_id);
+                }
+
+                if (!choices.length) {
+                    hint.textContent = "Customer is not seated. Assign them to a table " + "on the Orders page, or select Takeout.";
+                }
+                else {
+                    hint.textContent = "Customer is currently seated at this table.";}}
+            //refresh table selection when the customer changes
+            async function customerChanged() {
+                if (saving || readOnly || editingOrderId !== null) {
+                    return;
+                }
+                saving = true;
+                updateButtons();
+                try {
+                    await loadCustomerTables();
+                    showMessage("");
+                }
+                catch (error) {
+                    showMessage(error.message, true);
+                }
+                finally {
+                    saving = false;
+                    updateButtons();
+                }}
+            //show or hide table selection
+            function orderTypeChanged() {
+                const takeout = document.getElementById("orderType").value === "takeout";
+                document.getElementById("tableSection").hidden = takeout;        
+                updateButtons();
+            }
+            //retrieve available menu items from the database
+            async function loadMenu() {
+                menuItems = await apiRequest("/api/menu/");
+                orderItems = menuItems.filter(item => item.availability).map(item => 
+                    ({menu_item_id: item.menu_item_id, name: item.name, price: Number(item.price), availability: true, quantity: 0, special_instructions: ""}));
+            }
+            //display menu items
+            function renderMenu() {
+                const grid = document.getElementById("menu-grid");
+                grid.replaceChildren();
+                const visibleItems = readOnly
+                    ? orderItems.filter(item => item.quantity > 0)
+                    : orderItems;
+                visibleItems.forEach(item => {
+                    const card = document.createElement("div");
+                    card.className =
+                        "order-item border border-[#2D3F52] " +
+                        "p-3 rounded-lg space-y-2";
+                    //highlight selected menu items
+                    if (item.quantity > 0) {
+                        card.classList.add("bg-[#C8D9E6]/60");
                     }
+                    //display item name
+                    const title = document.createElement("p");
+                    title.className = "font-semibold";
+                    title.textContent = item.name;
+                    //display price
+                    const price = document.createElement("p");
+                    price.className = "text-sm text-[#567C8D]";
+                    price.textContent = `$${item.price.toFixed(2)}`;
+                    //quantity controls
+                    const quantityRow = document.createElement("div");
+                    quantityRow.className = "flex items-center justify-between gap-2";
+                    const minus = document.createElement("button");
+                    minus.type = "button";
+                    minus.textContent = "−";
+                    minus.className =
+                        "minus-btn px-3 py-1 border rounded disabled:opacity-50";
+                    const quantity = document.createElement("span");
+                    quantity.className = "font-semibold";
+                    quantity.textContent = item.quantity;
+                    const plus = document.createElement("button");
+                    plus.type = "button";
+                    plus.textContent = "+";
+                    plus.className = "plus-btn px-3 py-1 border rounded disabled:opacity-50";
+                    //special instructions
+                    const instructions = document.createElement("input");
+                    instructions.type = "text";
+                    instructions.placeholder = "Special instructions...";
+                    instructions.className =
+                        "special-instructions w-full rounded-md " +
+                        "border border-slate-400 bg-white/70 " +
+                        "px-2.5 py-1.5 text-xs text-[#111827]";
+                    instructions.value = item.special_instructions || "";
+                    //display item subtotal
+                    const subtotal = document.createElement("p");
+                    subtotal.className = "text-sm text-right text-[#567C8D]";
+                    //update an individual menu card
+                    function refreshCard() {
+                        quantity.textContent = item.quantity;
+                        minus.disabled = readOnly || saving || item.quantity === 0;
+                        plus.disabled = readOnly || saving || !item.availability;
+                        instructions.disabled = readOnly || saving || item.quantity === 0;
+                        card.classList.toggle(
+                            "bg-[#C8D9E6]/60", item.quantity > 0);
+                        subtotal.textContent = `Subtotal: $${(item.quantity * Math.round(item.price * 100) / 100).toFixed(2)}`;
+                    }
+                    //decrease item quantity
+                    minus.onclick = () => {
+                        if (saving || readOnly || item.quantity === 0) 
+                        {
+                            return;
+                        }
+                        item.quantity--;
+                        refreshCard();
+                        updateTotals();
+                        updateButtons();
+                    };
+                    //increase item quantity
+                    plus.onclick = () => {
+                        if (saving || readOnly || !item.availability) 
+                        {
+                            return;
+                        }
+                        item.quantity++;
+                        refreshCard();
+                        updateTotals();
+                        updateButtons();
+                    };
+                    //store special instructions
+                    instructions.oninput = () => {
+                        item.special_instructions = instructions.value;
+                        };
+                    quantityRow.appendChild(minus);
+                    quantityRow.appendChild(quantity);
+                    quantityRow.appendChild(plus);
+                    card.appendChild(title);
+                    card.appendChild(price);
+                    //handle unavailable items in existing orders
+                    if (!item.availability && !readOnly) {
+                        const warning = document.createElement("p");
+                        warning.className = "text-red-700 text-xs";
+                        warning.textContent = "Unavailable — remove before saving.";
+                        card.appendChild(warning);
+                    }
+                    card.appendChild(quantityRow);
+                    card.appendChild(instructions);
+                    card.appendChild(subtotal);
+                    refreshCard();
+                    grid.appendChild(card);
                 });
-            });
-        </script>
+                if (!visibleItems.length) {
+                    grid.textContent = "No menu items found.";
+                }
+                updateTotals();
+                updateButtons();
+            }
 
+            //calculate order quantities and total price
+            function updateTotals() {
+                let totalItems = 0;
+                let totalCents = 0;
+                orderItems.forEach(item => {
+                    totalItems += item.quantity;
+                    totalCents += Math.round(item.price * 100) * item.quantity;
+                });
+                document.getElementById("totalItems").textContent = totalItems;
+                document.getElementById("orderTotal").textContent = `$${(totalCents / 100).toFixed(2)}`;
+            }
+
+            //control order form buttons
+            function updateButtons() {
+                const authorized = currentEmployee?.role === "FOH";
+                const customerSelected = document.getElementById("customerDropdown").value !== "";
+                const dineIn = document.getElementById("orderType").value === "dine-in";
+                const tableSelected = document.getElementById("tableDropdown").value !== "";
+                const hasItems = orderItems.some(item => item.quantity > 0);
+                const hasUnavailableItems = orderItems.some(item => item.quantity > 0 && !item.availability);
+                //customer and table cannot be changed for existing orders
+                const fixedDetails = readOnly || editingOrderId !== null;
+                document.getElementById("customerDropdown").disabled = saving || !authorized || fixedDetails;
+                document.getElementById("orderType").disabled = saving || !authorized || fixedDetails;
+                document.getElementById("tableDropdown").disabled = saving || !authorized || fixedDetails || !dineIn;
+                const submitBtn = document.getElementById("submitBtn");
+                submitBtn.classList.toggle("hidden", readOnly);
+                submitBtn.disabled = saving || !authorized || readOnly || !customerSelected || (dineIn && !tableSelected) || !hasItems || hasUnavailableItems;
+                document.getElementById("backBtn").disabled = saving;
+                document.getElementById("logoutBtn").disabled = saving || !currentEmployee;
+            }
+            //retrieve an existing order for viewing or modification
+            async function loadExistingOrder() {
+                const result = await apiRequest(`/api/orders/${editingOrderId}/`);
+                currentOrder = result.order;
+                if (!currentOrder) 
+                {
+                    throw new Error( "Complete order information was not returned.");
+                }
+                //only pending orders can be modified
+                readOnly = currentEmployee?.role === "Management" || viewMode || currentOrder.order_status !== "Pending";
+                document.getElementById("orderTitle").textContent = `Order #${currentOrder.order_id}`;
+                document.getElementById("orderStatus").textContent = currentOrder.order_status;
+                //select the existing customer
+                document.getElementById("customerDropdown").value = String(currentOrder.customer_id);
+                //determine order type
+                const type = currentOrder.table_id === null
+                    ? "takeout"
+                    : "dine-in";
+                document.getElementById("orderType").value = type;
+
+                //display the existing table
+                const tableDropdown = document.getElementById("tableDropdown");
+                tableDropdown.replaceChildren(
+                    new Option("No table", ""));
+                if (currentOrder.table_id !== null) {
+                    tableDropdown.add(new Option(`Table ${currentOrder.table_id}`, currentOrder.table_id));
+                    tableDropdown.value = String(currentOrder.table_id);
+                }
+                //preserve existing order lines individually
+                const existingItems = currentOrder.items.map(item => ({
+                    menu_item_id: item.menu_item_id, name: item.menu_item__name, price: Number(item.menu_item__price), availability: item.menu_item__availability, quantity: item.quantity, special_instructions: item.special_instructions || ""
+                }));
+                const existingIds = new Set(existingItems.map( item => item.menu_item_id)
+                );
+                //include other available menu items when editing
+                const additionalItems = orderItems.filter(
+                    item => !existingIds.has(item.menu_item_id));
+                orderItems = readOnly ? existingItems : [...existingItems, ...additionalItems];
+                document.getElementById("submitBtn").textContent = "Save Changes";
+                orderTypeChanged();
+            }
+            //create or update the current order
+            async function submitOrder() {
+                if (saving || readOnly || currentEmployee?.role !== "FOH") 
+                {
+                    return;
+                }
+                if (document.getElementById("submitBtn").disabled) 
+                {
+                    return;
+                }
+                const customerId = Number(document.getElementById("customerDropdown").value);
+                const dineIn = document.getElementById("orderType").value === "dine-in";
+                //takeout orders do not require a table
+                const tableId = dineIn ? Number(document.getElementById("tableDropdown").value) : null;
+                //include only selected menu items
+                const items = orderItems.filter(item => item.quantity > 0).map(item => ({menu_item_id: item.menu_item_id, quantity: item.quantity, special_instructions: item.special_instructions.trim()}));
+                //validate customer
+                if (!customerId) 
+                {
+                    showMessage("Select a customer.", true);
+                    return;
+                }
+                //validate dine-in table
+                if (dineIn && !tableId) 
+                {
+                    showMessage("Select the customer's table.", true);
+                    return;
+                }
+                //validate order items
+                if (!items.length) 
+                {
+                    showMessage("An order must contain at least one item.", true);
+                    return;
+                }
+                if (orderItems.some(item => item.quantity > 0 && !item.availability)) 
+                {
+                    showMessage("Remove unavailable items before saving.", true);
+                    return;
+                }
+                saving = true;
+                renderMenu();
+                updateButtons();
+                try {
+                    let orderId = editingOrderId;
+                    //create a new order
+                    if (editingOrderId === null) {
+                        const result = await apiRequest("/api/orders/", "POST",
+                            {customer_id: customerId, table_id: tableId, items: items});
+                        orderId = result.order_id;
+                    }
+                    //modify an existing pending order
+                    else {
+                        await apiRequest(`/api/orders/${editingOrderId}/`, "PUT",
+                            {items: items});
+                    }
+                    //return to orders page and highlight saved order
+                    window.location.href = `orders.html?saved_order=${orderId}`;
+                }
+                catch (error) {
+                    showMessage(error.message, true);
+                    saving = false;
+                    renderMenu();
+                    updateButtons();
+                }
+            }
+            //return to the orders page
+            function goBack() {
+                if (saving) 
+                {
+                    return;
+                }
+                if (
+                    !readOnly && !window.confirm("Return to Orders? Unsaved changes will be lost.")) 
+                {
+                    return;
+                }
+                window.location.href = "orders.html";
+            }
+
+            //log out of the application
+            async function logout() {
+                if (saving || !currentEmployee) {
+                    return;
+                }
+                if (!readOnly && !window.confirm("Log out? Unsaved changes will be lost.")) 
+                {
+                    return;
+                }
+                saving = true;
+                renderMenu();
+                updateButtons();
+                try {
+                    await apiRequest("/api/auth/logout/", "POST", {});
+                    sessionStorage.removeItem("employee");
+                    window.location.href = "login.html";
+                }
+                catch (error) 
+                {
+                    saving = false;
+                    renderMenu();
+                    updateButtons();
+                    showMessage(error.message, true);
+                }}
+
+            //initialize the order form
+            async function initialize() {
+                try {
+                    await apiRequest("/api/auth/csrf/");
+                    currentEmployee = await apiRequest("/api/auth/me/");
+                    document.getElementById("employeeName").textContent = `${currentEmployee.first} ` + `${currentEmployee.last} ` + `(${currentEmployee.role})`;
+                    //only FOH and management can access the order form
+                    if (!["FOH", "Management"].includes(currentEmployee.role)) {
+                        readOnly = true;
+                        showMessage( "Access denied. Only FOH and management can access orders.", true);
+                        updateButtons();
+                        return;
+                    }
+                    //management can only view existing orders
+                    if (currentEmployee.role === "Management") {
+                        readOnly = true;
+                        if (editingOrderId === null) {
+                            showMessage("Access denied. Management cannot create orders.", true);
+                            updateButtons();
+                            return;
+                        }}
+                    //validate order ID provided in the URL
+                    if (requestedOrderId !== null &&(!Number.isSafeInteger(editingOrderId) || editingOrderId <= 0)) 
+                    {
+                        throw new Error("Invalid order ID.");
+                    }
+                    //retrieve database records
+                    await loadSelections();
+                    await loadMenu();
+                    //load existing order for editing or viewing
+                    if (editingOrderId !== null) 
+                    {
+                        await loadExistingOrder();
+                    }
+                    //initialize a new order
+                    else {
+                        const customerId = params.get("customer_id");
+                        const tableId = params.get("table_id");
+                        //preselect customer from the orders page
+                        if (customerId && customers.some(customer => customer.customer_id === Number(customerId))) 
+                        {
+                            document.getElementById("customerDropdown").value = customerId;
+                        }
+                        //preselect the customer's table
+                        await loadCustomerTables(tableId);
+                    }
+                    orderTypeChanged();
+                    renderMenu();
+                    //display content after successful initialization
+                    document.getElementById("orderContent").hidden =
+                        false;
+                    updateButtons();
+                    showMessage("");
+                }
+                catch (error) {
+                    document.getElementById("orderContent").hidden =
+                        true;
+                    showMessage(error.message, true);
+                    updateButtons();
+                }}
+            //run when the page loads
+            initialize();
+        </script>
     </body>
 </html>

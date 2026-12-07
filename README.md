@@ -2,28 +2,20 @@
 
 CPSC 471 Group Project: a web app for running a single restaurant. Front-of-house (FOH) staff seat customers and take orders, back-of-house (BOH) staff prepares orders, and Management maintains the menu, recipes, inventory, suppliers and employees.
 
-**Tech Stack** Django (Python) backend, MySQL database with stored procedures, HTML + Tailwind CSS + JavaScript frontend.
-
-## Project Structure
-
- Restaurant Operations Management System
-
-CPSC 471 group project: a web app for running a single restaurant. Front-of-house (FOH) staff seat customers and take orders, back-of-house (BOH) staff prepare orders, and Management maintains the menu, recipes, inventory, suppliers and employees.
-
-**Tech stack:** Django (Python) backend, MySQL database with stored procedures, HTML + Tailwind CSS + JavaScript frontend.
+**Tech Stack:** Django (Python) backend, MySQL database with stored procedures, HTML + Tailwind CSS + JavaScript frontend.
 
 ## Project structure
 
 ```
 backend/
-    config/          Django settings and page URLs
-  restaurant/      API: models, services (database logic), views, urls, tests
+    config/                   // Django settings and page URLs
+  restaurant/                 // API: models, services (database logic), views, urls, tests
     management/commands/create_logins.py
   database/
-    schema.sql             creates the 16 tables
-    stored_procedures.sql  stored procedures used by the API
-    seed_data.sql          sample data
-webapp-frontend/   HTML pages (login, signup, index,        orders, updateOrder, inventory, menu, recipes, admin)
+    schema.sql                // creates the 16 tables
+    stored_procedures.sql     // stored procedures used by the API
+    seed_data.sql             // sample data
+webapp-frontend/              // HTML pages (login, signup, index, orders, updateOrder, inventory, menu, recipes, admin)
 ```
 
 ## Setup (one time)

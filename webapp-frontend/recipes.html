@@ -19,8 +19,9 @@
                 </a>
 
                 <div class="space-x-2 text-sm font-medium text-slate-600">
-                    <a href="admin.html" class="px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Admin</a>
-                    <button onclick="logout()" id="logoutBtn" disabled class="px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded disabled:opacity-50">Logout</button>
+                    <span id="employeeInfo"></span>
+                    <a href="admin.html" id="adminBtn" hidden class="px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Admin</a>
+                    <button onclick="logout()" id="logoutBtn" class="px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Logout</button>
                 </div>
             </nav>
         </header>
@@ -32,26 +33,16 @@
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3" /></svg>
 
             </a>
-            <div class="flex-1 overflow-y-scroll">
-                <div class="recipe-item px-2 py-2 my-1 border border-[#2D3F52] rounded-lg">
-                    <p><span class="text-lg font-semibold">Item Name</span></p>
-                    <p class="indent-8"><span>Ingredient</span>: <span>quantity</span></p>
-                    <p class="indent-8"><span>Ingredient</span>: <span>quantity</span></p>
-                    <p class="indent-8"><span>Ingredient</span>: <span>quantity</span></p>
-                </div>
-                <div class="recipe-item px-2 py-2 my-1 border border-[#2D3F52] rounded-lg">
-                    <p><span class="text-lg font-semibold">Item Name</span></p>
-                    <p class="indent-8"><span>Ingredient</span>: <span>quantity</span></p>
-                    <p class="indent-8"><span>Ingredient</span>: <span>quantity</span></p>
-                </div>
+            <div id="recipeList" class="flex-1 overflow-y-scroll">
             </div>
+
+            <p id="recipeMessage" class="text-sm"></p>
 
           <!--edit button-->
             <div class="flex w-full justify-end gap-3">
                 <!--edit, save, and add menu item buttons-->
-                <button id="editBtn" onclick="editRecipe()" class="px-4 py-1 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Edit</button>
+                <button id="editBtn" onclick="editRecipe()" hidden class="px-4 py-1 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Edit</button>
                 <button id="saveBtn" onclick="saveRecipe()" class="hidden px-4 py-1 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Save</button>
-                <button id="addBtn" onclick="addRecipeItem()" class="hidden px-4 py-1 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Add</button>
             </div>
         </main>
 
@@ -61,7 +52,279 @@
         </footer>
 
         <script>
-            
+        
+        // shared helpers
+
+        // read a cookie by name, Django puts the CSRF token in "csrftoken"
+        function getCookie(name) {
+                const match = document.cookie.match(new RegExp("(^|; )" + name + "=([^;]*)"));
+                return match ? decodeURIComponent(match[2]) : null;
+            }
+
+            // show a message above the buttons: red for errors, green for success
+            function showMessage(text, isError) {
+                const message = document.getElementById("recipeMessage");
+                message.textContent = text;
+                message.className = isError ? "text-sm text-red-700" : "text-sm text-green-700";
+            }
+
+            // turn a failed response into a readable message
+            function errorFor(response, result) {
+                if (response.status === 401) return "Please log in to use this page.";
+                if (response.status === 403) return "Only Management can change recipes.";
+                return result.error || "Something went wrong.";
+            }
+
+            // send JSON to the backend; returns an error message, or null if it worked
+            async function sendJson(method, url, body) {
+                try {
+                    const response = await fetch(url, {
+                        method: method,
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-CSRFToken": getCookie("csrftoken")
+                        },
+                        body: body === undefined ? undefined : JSON.stringify(body)
+                    });
+                    if (response.ok) return null;
+                    const result = await response.json();
+                    return errorFor(response, result);
+                } catch (error) {
+                    return "Could not reach the server.";
+                }
+            }
+
+            // for who is logged in 
+            // show the employee's name and role; send them to login if they aren't logged in
+            async function showCurrentEmployee() {
+                const response = await fetch("/api/auth/me/");
+                if (response.status === 401) {
+                    window.location.replace("login.html");
+                    return;
+                }
+                const result = await response.json();
+                if (!response.ok) return;
+                const employee = result.data;
+                document.getElementById("employeeInfo").textContent =
+                    `${employee.first} ${employee.last} (${employee.role})`;
+                // only Management can use the admin page and edit recipes
+                document.getElementById("adminBtn").hidden = employee.role !== "Management";
+                document.getElementById("editBtn").hidden = employee.role !== "Management";
+            }
+
+            // log out, then go to the login page
+            async function logout() {
+                await fetch("/api/auth/logout/", {
+                    method: "POST",
+                    headers: { "X-CSRFToken": getCookie("csrftoken") }
+                });
+                sessionStorage.removeItem("employee");
+                window.location.replace("login.html");
+            }
+        
+        // recipes
+
+        let ingredients = [] // all ingredients
+
+        // loads every menu item with its recipe and show them
+            async function loadRecipes() {
+                const response = await fetch("/api/menu/");
+                const result = await response.json();
+                if (!response.ok) {
+                    showMessage(errorFor(response, result), true);
+                    return;
+                }
+                // get every item's recipe at the same time
+                const recipes = await Promise.all(result.data.map(async item => {
+                    const recipeResponse = await fetch(`/api/menu/${item.menu_item_id}/recipe/`);
+                    const recipeResult = await recipeResponse.json();
+                    return recipeResponse.ok ? recipeResult.data : [];
+                }));
+
+                const list = document.getElementById("recipeList");
+                list.replaceChildren();
+                result.data.forEach((item, index) => {
+                    const card = document.createElement("div");
+                    card.className = "recipe-item px-2 py-2 my-1 border border-[#2D3F52] rounded-lg";
+                    card.dataset.menuItemId = item.menu_item_id;
+
+                    const title = document.createElement("p");
+                    title.className = "text-lg font-semibold";
+                    title.textContent = item.name + (item.availability ? "" : " (unavailable)");
+                    card.appendChild(title);
+
+                    const lines = document.createElement("div");
+                    lines.className = "lines";
+                    recipes[index].forEach(row => lines.appendChild(makeLine(row)));
+                    card.appendChild(lines);
+
+                    // the kitchen can't start orders for items with no recipe
+                    if (recipes[index].length === 0) {
+                        const warning = document.createElement("p");
+                        warning.className = "warning indent-8 text-sm font-semibold text-red-700";
+                        warning.textContent = "No recipe yet: the kitchen can't start orders with this item.";
+                        card.appendChild(warning);
+                    }
+                    list.appendChild(card);
+                });
+            }
+
+            // one recipe line: "Ingredient: quantity unit"
+            function makeLine(row) {
+                const line = document.createElement("p");
+                line.className = "recipe-line indent-8";
+                // remember the original values, so Save only sends what changed
+                line.dataset.ingredientId = row.ingredient_id;
+                line.dataset.quantity = Number(row.quantity_required);
+
+                const name = document.createElement("span");
+                name.className = "ing-name";
+                name.textContent = row.ingredient__name;
+
+                const quantity = document.createElement("span");
+                quantity.className = "qty";
+                quantity.textContent = Number(row.quantity_required);
+
+                line.append(name, ": ", quantity, " " + row.ingredient__unit_of_measure);
+                return line;
+            }
+
+            // a number box for a quantity
+            function makeQuantityInput(value) {
+                const input = document.createElement("input");
+                input.type = "number";
+                input.min = "0";
+                input.step = "any";
+                input.value = value;
+                input.className = "border rounded px-1 w-24 bg-white text-slate-800";
+                return input;
+            }
+
+            // a small button that marks a line to be removed, click again to undo
+            function makeRemoveButton(line) {
+                const button = document.createElement("button");
+                button.textContent = "✕";
+                button.className = "ms-2 px-2 text-red-700 font-semibold";
+                button.onclick = () => {
+                    if (line.dataset.new) {
+                        line.remove();
+                        return;
+                    }
+                    line.dataset.removed = line.dataset.removed ? "" : "true";
+                    line.classList.toggle("line-through");
+                    line.classList.toggle("opacity-50");
+                };
+                return button;
+            }
+
+            // an empty line to add an ingredient to a recipe
+            function addLine(card) {
+                const line = document.createElement("p");
+                line.className = "recipe-line indent-8 mt-1";
+                line.dataset.new = "true";
+
+                const select = document.createElement("select");
+                select.className = "border rounded px-1 bg-white text-slate-800";
+                const blank = document.createElement("option");
+                blank.value = "";
+                blank.textContent = "Choose ingredient";
+                select.appendChild(blank);
+                ingredients.forEach(ingredient => {
+                    const option = document.createElement("option");
+                    option.value = ingredient.ingredient_id;
+                    option.textContent = `${ingredient.name} (${ingredient.unit_of_measure})`;
+                    select.appendChild(option);
+                });
+
+                line.append(select, " : ", makeQuantityInput(""));
+                line.appendChild(makeRemoveButton(line));
+                card.querySelector(".lines").appendChild(line);
+            }
+
+            // switch every recipe to edit mode
+            async function editRecipe() {
+                // ingredient list is only needed when editing
+                const response = await fetch("/api/ingredients/");
+                const result = await response.json();
+                if (!response.ok) {
+                    showMessage(errorFor(response, result), true);
+                    return;
+                }
+                ingredients = result.data;
+
+                document.querySelectorAll(".recipe-item").forEach(card => {
+                    card.querySelectorAll(".recipe-line").forEach(line => {
+                        line.querySelector(".qty").replaceChildren(makeQuantityInput(line.dataset.quantity));
+                        line.appendChild(makeRemoveButton(line));
+                    });
+                    const addButton = document.createElement("button");
+                    addButton.textContent = "+ Ingredient";
+                    addButton.className = "add-line ms-8 mt-1 px-2 text-sm text-[#567C8D] font-semibold";
+                    addButton.onclick = () => addLine(card);
+                    card.appendChild(addButton);
+                });
+                showMessage("", false);
+                document.getElementById("editBtn").classList.add("hidden");
+                document.getElementById("saveBtn").classList.remove("hidden");
+            }
+
+            // send only the changes to the backend, then reload from the database
+            async function saveRecipe() {
+                const errors = [];
+                for (const card of document.querySelectorAll(".recipe-item")) {
+                    const menuItemId = card.dataset.menuItemId;
+                    const itemName = card.querySelector("p").textContent;
+                    for (const line of card.querySelectorAll(".recipe-line")) {
+                        const quantity = line.querySelector("input").value;
+
+                        if (line.dataset.new) {
+                            const ingredientId = line.querySelector("select").value;
+                            if (!ingredientId && quantity === "") continue; // empty new line: skip
+                            if (!ingredientId || quantity === "") {
+                                errors.push(`${itemName}: choose an ingredient and a quantity`);
+                                continue;
+                            }
+                            const error = await sendJson("POST", `/api/menu/${menuItemId}/recipe/`, {
+                                ingredient_id: Number(ingredientId),
+                                quantity_required: quantity
+                            });
+                            if (error) errors.push(`${itemName}: ${error}`);
+                            continue;
+                        }
+
+                        const ingredientName = line.querySelector(".ing-name").textContent;
+                        if (line.dataset.removed) {
+                            const error = await sendJson("DELETE", `/api/menu/${menuItemId}/recipe/${line.dataset.ingredientId}/`);
+                            if (error) errors.push(`${itemName} - ${ingredientName}: ${error}`);
+                            continue;
+                        }
+                        if (quantity === "") {
+                            errors.push(`${itemName} - ${ingredientName}: quantity is required`);
+                            continue;
+                        }
+                        if (Number(quantity) !== Number(line.dataset.quantity)) {
+                            const error = await sendJson("POST", `/api/menu/${menuItemId}/recipe/`, {
+                                ingredient_id: Number(line.dataset.ingredientId),
+                                quantity_required: quantity
+                            });
+                            if (error) errors.push(`${itemName} - ${ingredientName}: ${error}`);
+                        }
+                    }
+                }
+
+                document.getElementById("saveBtn").classList.add("hidden");
+                document.getElementById("editBtn").classList.remove("hidden");
+                await loadRecipes();
+                if (errors.length > 0) {
+                    showMessage(errors.join(" | "), true);
+                } else {
+                    showMessage("Changes saved.", false);
+                }
+            }
+
+        // fill the page when it opens
+        showCurrentEmployee();
+        loadRecipes();
         </script>
 
     </body>

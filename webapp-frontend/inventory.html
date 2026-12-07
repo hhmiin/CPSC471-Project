@@ -19,7 +19,9 @@
                 </a>
 
                 <div class="space-x-2 text-sm font-medium text-slate-600">
-                    <a href="admin.html" class="px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Admin</a>
+                    <span id="employeeInfo"></span>
+                    <a href="admin.html" id="adminBtn" hidden class="px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Admin</a>
+                    <button onclick="logout()" id="logoutBtn" class="px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Logout</button>
                 </div>
             </nav>
         </header>
@@ -361,7 +363,34 @@
                 }
             }
 
+            // show the employee's name and role; send them to login if they aren't logged in
+            async function showCurrentEmployee() {
+                const response = await fetch("/api/auth/me/");
+                if (response.status === 401) {
+                    window.location.replace("login.html");
+                    return;
+                }
+                const result = await response.json();
+                if (!response.ok) return;
+                const employee = result.data;
+                document.getElementById("employeeInfo").textContent =
+                    `${employee.first} ${employee.last} (${employee.role})`;
+                // only Management can use the admin page
+                document.getElementById("adminBtn").hidden = employee.role !== "Management";
+            }
+
+            // log out, then go to the login page
+            async function logout() {
+                await fetch("/api/auth/logout/", {
+                    method: "POST",
+                    headers: { "X-CSRFToken": getCookie("csrftoken") }
+                });
+                sessionStorage.removeItem("employee");
+                window.location.replace("login.html");
+            }
+
             // fill the page when it opens
+            showCurrentEmployee();
             loadIncomingOrders();
             loadInventory();
         </script>

@@ -21,37 +21,41 @@
                 <div class="space-x-2 text-sm font-medium text-slate-600">
                     <span id="employeeInfo"></span>
                     <a href="admin.html" id="adminBtn" hidden class="px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Admin</a>
-                    <button onclick="logout()" id="logoutBtn" class="px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Logout</button>
+                        <button onclick="logout()" id="logoutBtn" disabled class="px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded disabled:opacity-50">Logout</button>
                 </div>
             </nav>
         </header>
 
         <!-- main content differs by page -->
-        <main class="flex-1 flex flex-col max-w-6xl w-full mx-auto px-4 pt-10 pb-5 gap-1">
+        <p id="pageMessage" role="status" class="text-center text-sm mt-3">Checking permissions...</p>
+        <main id="menuContent" hidden class="flex-1 flex flex-col max-w-6xl w-full mx-auto px-4 pt-10 pb-5 gap-1">
                 <div class="flex-1 grid grid-cols-1 w-full outline-dotted outline-1 px-4 py-4 rounded gap-10 overflow-y-scroll">
                     <!--left side of menu = food-->
                     <div id="foodMenu" class="flex flex-col px-2 py-2 text-left outline-dotted outline-1">
-                        <p class="text-3xl font-bold">Menu</p>       
-                    </div>
-
+                        <p class="text-3xl font-bold">Menu</p>
                     </div>
                 </div>
                 <p id="menuMessage" class="text-sm"></p>
                 <div class="flex w-full justify-end gap-3">
-                    <a href="recipes.html" class="px-4 py-1 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">View Recipes</a>
+                    <a href="recipes.html" id="recipesBtn" class="px-4 py-1 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">View Recipes</a>
                     <!--edit, save, and add menu item buttons-->
-                    <button id="editBtn" onclick="editMenu()" class="px-4 py-1 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Edit</button>
-                    <button id="saveBtn" onclick="saveMenu()" class="hidden px-4 py-1 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Save</button>
-                    <button id="addBtn" onclick="addMenuItem()" class="hidden px-4 py-1 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Add</button>
+                    <button id="editBtn" onclick="editMenu()" class="hidden px-4 py-1 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded disabled:opacity-50">Edit</button>
+                    <button id="cancelBtn" onclick="cancelMenu()" class="hidden px-4 py-1 border border-[#2D3F52] text-[#2D3F52] text-sm rounded disabled:opacity-50">Cancel</button>
+                    <button id="saveBtn" onclick="saveMenu()" class="hidden px-4 py-1 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded disabled:opacity-50">Save</button>
+                    <button id="addBtn" onclick="addMenuItem()" class="hidden px-4 py-1 bg-[#567C8D] text-white text-sm shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded disabled:opacity-50">Add</button>
                 </div>
         </main>
 
+        
         <!-- footer later goes into base.html?? -->
         <footer class="bg-[#F5EFEB] border-t border-slate-200 py-6 text-center text-sm text-[#2D3F52]">
             &copy; 2026 Resturant Operations Management System
         </footer>
 
         <script>
+            let currentEmployee = null;
+            let saving = false;
+            let isEditing = false;
             // read a cookie by name, django puts the CRSF token in "csrftoken"
             function getCookie(name){
                 const match = document.cookie.match(new RegExp("(^|; )" + name + "=([^;]*)"));
@@ -97,9 +101,8 @@
         async function loadMenu() {
                 const response = await fetch("/api/menu/");
                 const result = await response.json();
-                if (!response.ok) {
-                    showMessage(errorFor(response, result), true);
-                    return;
+                if (!response.ok || !result.success) {
+                    throw new Error(errorFor(response, result));
                 }
                 document.querySelectorAll(".menu-item").forEach(item => item.remove());
                 const menu = document.getElementById("foodMenu");
@@ -163,8 +166,23 @@
                 return box;
             }
 
+            //control buttons based on permissions and saving status
+            function updateButtons() {
+                const authorized = currentEmployee?.role === "Management";
+                document.getElementById("editBtn").disabled = saving || isEditing || !authorized;
+                document.getElementById("saveBtn").disabled = saving || !isEditing || !authorized;
+                document.getElementById("addBtn").disabled = saving || !isEditing || !authorized;
+                document.getElementById("cancelBtn").disabled = saving || !isEditing || !authorized;
+                document.getElementById("logoutBtn").disabled = saving || !currentEmployee;
+                document.getElementById("recipesBtn").classList.toggle("hidden", saving || isEditing);
+                document.querySelectorAll(".menu-item input").forEach(input => {
+                    input.disabled = saving || !authorized;
+                });
+            }
             // switch every item to edit mode
             function editMenu() {
+                if (saving || isEditing || currentEmployee?.role !== "Management") return;
+                isEditing = true;
                 document.querySelectorAll(".menu-item").forEach(item => {
                     item.classList.remove("opacity-60");
                     const status = item.querySelector(".status");
@@ -178,10 +196,13 @@
                 document.getElementById("editBtn").classList.add("hidden");
                 document.getElementById("saveBtn").classList.remove("hidden");
                 document.getElementById("addBtn").classList.remove("hidden");
+                document.getElementById("cancelBtn").classList.remove("hidden");
+                updateButtons();
             }
 
             // add an empty item to fill in (saved when Save is clicked)
             function addMenuItem() {
+                if (saving || !isEditing || currentEmployee?.role !== "Management") return;
                 const card = document.createElement("div");
                 card.className = "menu-item w-full px-2 py-2 border-b border-[#2D3F52] bg-white";
                 card.dataset.new = "true";
@@ -204,79 +225,161 @@
                 document.getElementById("foodMenu").appendChild(card);
             }
 
-            // send only the changes to the backend, then reload from the database
-            async function saveMenu() {
-                const errors = [];
-                for (const item of document.querySelectorAll(".menu-item")) {
-                    const name = item.querySelector("label input").value.trim();
-                    const price = item.querySelector(".price input").value;
-                    const description = item.querySelector(".desc input").value.trim();
-                    const available = item.querySelector(".avail input").checked;
-
-                    if (item.dataset.new && !name && price === "" && !description) continue; // empty new item: skip
-                    if (!name || price === "") {
-                        errors.push(`${name || item.dataset.name || "New item"}: name and price are required`);
-                        continue;
-                    }
-                    const body = { name: name, price: price, description: description, availability: available };
-
-                    if (item.dataset.new) {
-                        const error = await sendJson("POST", "/api/menu/", body);
-                        if (error) errors.push(`${name}: ${error}`);
-                        continue;
-                    }
-
-                    const changed = name !== item.dataset.name
-                        || Number(price).toFixed(2) !== item.dataset.price
-                        || description !== item.dataset.description
-                        || String(available) !== item.dataset.available;
-                    if (changed) {
-                        const error = await sendJson("PUT", `/api/menu/${item.dataset.id}/`, body);
-                        if (error) errors.push(`${item.dataset.name}: ${error}`);
-                    }
-                }
-
+                        //return to normal menu view
+            function exitEditMode() {
+                isEditing = false;
                 document.getElementById("editBtn").classList.remove("hidden");
                 document.getElementById("saveBtn").classList.add("hidden");
                 document.getElementById("addBtn").classList.add("hidden");
-                await loadMenu();
-                if (errors.length > 0) {
-                    showMessage(errors.join(" | "), true);
-                } else {
-                    showMessage("Changes saved.", false);
+                document.getElementById("cancelBtn").classList.add("hidden");
+            }
+
+            //discard unsaved menu changes
+            async function cancelMenu() {
+                if (saving || !isEditing || currentEmployee?.role !== "Management") return;
+                if (!window.confirm("Discard unsaved menu changes?")) return;
+                saving = true;
+                updateButtons();
+                try {
+                    await loadMenu();
+                    exitEditMode();
+                    showMessage("Changes discarded.", false);
+                }
+                catch (error) {
+                    showMessage(error.message, true);
+                }
+                finally {
+                    saving = false;
+                    updateButtons();
                 }
             }
 
-            // who is logged in
+                        async function saveMenu() {
+                if (saving || !isEditing || currentEmployee?.role !== "Management") return;
+                saving = true;
+                updateButtons();
+                try {
+                    const errors = [];
+                    const changes = [];
+                    for (const item of document.querySelectorAll(".menu-item")) {
+                        const name = item.querySelector("label input").value.trim();
+                        const price = item.querySelector(".price input").value;
+                        const description = item.querySelector(".desc input").value.trim();
+                        const available = item.querySelector(".avail input").checked;
+                        //skip completely empty new items
+                        if (item.dataset.new && !name && price === "" && !description && available) continue;
+                        //validate menu item information
+                        if (!name || name.length > 100) {
+                            errors.push(`${name || "New item"}: Enter a valid name of up to 100 characters.`);
+                            continue;
+                        }
+                        if (!/^\d+(\.\d{1,2})?$/.test(price) || !Number.isFinite(Number(price))) {
+                            errors.push(`${name}: Enter a valid non-negative price with up to two decimal places.`);
+                            continue;
+                        }
+                        const body = {name: name, price: price, description: description, availability: available};
+                        const changed = item.dataset.new || name !== item.dataset.name
+                            || Number(price).toFixed(2) !== item.dataset.price
+                            || description !== item.dataset.description
+                            || String(available) !== item.dataset.available;
+                        if (changed) changes.push({item, body});
+                    }
+                    //validate all items before saving
+                    if (errors.length > 0) {
+                        showMessage(errors.join(" | "), true);
+                        return;
+                    }
+                    for (const change of changes) {
+                        const item = change.item;
+                        const body = change.body;
+                        const error = item.dataset.new
+                            ? await sendJson("POST", "/api/menu/", body)
+                            : await sendJson("PUT", `/api/menu/${item.dataset.id}/`, body);
+                        if (error) errors.push(`${body.name}: ${error}`);
+                    }
+                    exitEditMode();
+                    try {
+                        await loadMenu();
+                    }
+                    catch (error) {
+                        document.querySelectorAll(".menu-item").forEach(item => item.remove());
+                        document.getElementById("editBtn").classList.add("hidden");
+                        showMessage("Changes were submitted, but the menu could not be refreshed. Reload the page. " + errors.join(" | "), true);
+                        return;
+                    }
+                    if (errors.length > 0) {
+                        showMessage("Some changes could not be saved: " + errors.join(" | "), true);
+                    }
+                    else {
+                        showMessage("Changes saved.", false);
+                    }
+                }
+                catch (error) {
+                    showMessage(error.message, true);
+                }
+                finally {
+                    saving = false;
+                    updateButtons();
+                }
+            }
+            
             // show the employee's name and role; send them to login if they aren't logged in
-            async function showCurrentEmployee() {
+                        async function showCurrentEmployee() {
                 const response = await fetch("/api/auth/me/");
-                if (response.status === 401) {
+                if (response.status === 401 || response.status === 403) {
+                    sessionStorage.removeItem("employee");
                     window.location.replace("login.html");
-                    return;
+                    return false;
                 }
                 const result = await response.json();
-                if (!response.ok) return;
-                const employee = result.data;
-                document.getElementById("employeeInfo").textContent =
-                    `${employee.first} ${employee.last} (${employee.role})`;
-                // only Management can use the admin page
-                document.getElementById("adminBtn").hidden = employee.role !== "Management";
+                if (!response.ok || !result.success) {
+                    throw new Error(result.error || "Could not verify employee.");
+                }
+                currentEmployee = result.data;
+                sessionStorage.setItem("employee", JSON.stringify(currentEmployee));
+                document.getElementById("employeeInfo").textContent = `${currentEmployee.first} ${currentEmployee.last} (${currentEmployee.role})`;
+                //only Management can use the admin page and edit the menu
+                document.getElementById("adminBtn").hidden = currentEmployee.role !== "Management";
+                document.getElementById("editBtn").classList.toggle("hidden", currentEmployee.role !== "Management");
+                document.getElementById("logoutBtn").disabled = false;
+                return true;
             }
 
             // log out, then go to the login page
             async function logout() {
-                await fetch("/api/auth/logout/", {
-                    method: "POST",
-                    headers: { "X-CSRFToken": getCookie("csrftoken") }
-                });
-                sessionStorage.removeItem("employee");
-                window.location.replace("login.html");
+                if (saving || !currentEmployee) return;
+                if (isEditing && !window.confirm("Discard unsaved menu changes and log out?")) return;
+                saving = true;
+                updateButtons();
+                try {
+                    const error = await sendJson("POST", "/api/auth/logout/", {});
+                    if (error) throw new Error(error);
+                    sessionStorage.removeItem("employee");
+                    window.location.replace("login.html");
+                }
+                catch (error) {
+                    document.getElementById("pageMessage").textContent = error.message;
+                    document.getElementById("pageMessage").classList.add("text-red-700");
+                    saving = false;
+                    updateButtons();
+                }
             }
-            
-            // fill the menu when the page opens
-            showCurrentEmployee();
-            loadMenu();
+
+            //fill the menu after verifying employee permissions
+            async function initialize() {
+                try {
+                    if (!await showCurrentEmployee()) return;
+                    await loadMenu();
+                    document.getElementById("menuContent").hidden = false;
+                    document.getElementById("pageMessage").textContent = "";
+                    updateButtons();
+                }
+                catch (error) {
+                    document.getElementById("pageMessage").textContent = error.message;
+                    document.getElementById("pageMessage").classList.add("text-red-700");
+                }
+            }
+            initialize();
         </script>
     </body>
 </html>

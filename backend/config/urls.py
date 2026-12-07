@@ -50,7 +50,7 @@ urlpatterns = [
         name="inventory"
     ),
 
-    #MENU PAHE
+    #MENU PAGE
     path(
         "menu.html",
         ensure_csrf_cookie(

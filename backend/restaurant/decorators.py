@@ -72,7 +72,7 @@ def role_required(*allowed_roles):
 def foh_required(view_func):
     return role_required("FOH")(view_func)
 
-#Boh PERMISSIONS
+#BOH PERMISSIONS
 def boh_required(view_func):
     return role_required("BOH")(view_func)
 

@@ -300,7 +300,7 @@ class MenuTests(SimpleTestCase):
             "Burger"
         )
 
-#restauant table api tests
+#restaurant table api tests
 class TableTests(SimpleTestCase):
     def setUp(self):
         self.factory = RequestFactory()

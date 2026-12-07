@@ -151,7 +151,7 @@ urlpatterns = [
         name="order_status"
     ),
 
-    #INGREDIENTTS
+    #INGREDIENTS
     path(
         "ingredients/",
         views.ingredients_view,

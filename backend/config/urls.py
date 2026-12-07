@@ -86,6 +86,15 @@ urlpatterns = [
         name="signup"
     ),
 
+    # recipes page
+    path(
+        "recipes.html",
+        ensure_csrf_cookie(
+            TemplateView.as_view(template_name="recipes.html")
+        ),
+        name="recipes"
+    ),
+
     #restaurant api endpoints
     path("api/", include("restaurant.urls")),
 ]

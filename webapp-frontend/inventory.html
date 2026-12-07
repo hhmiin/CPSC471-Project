@@ -21,13 +21,15 @@
                 <div class="space-x-2 text-sm font-medium text-slate-600">
                     <span id="employeeInfo"></span>
                     <a href="admin.html" id="adminBtn" hidden class="px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Admin</a>
-                    <button onclick="logout()" id="logoutBtn" class="px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Logout</button>
+                    <button onclick="logout()" id="logoutBtn" disabled 
+                    class="px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Logout</button>
                 </div>
             </nav>
         </header>
 
         <!-- main content differs by page -->
-        <main class="flex-1 flex max-w-6xl w-full mx-auto px-4 pt-10 pb-5">
+        <p id="pageMessage" role="status" class="text-center text-sm mt-3">Checking permissions...</p>
+        <main id="inventoryContent" hidden class="flex-1 flex max-w-6xl w-full mx-auto px-4 pt-10 pb-5">
             <div class="flex w-full justify-center gap-10">
             
                 <!--view pending orders-->
@@ -72,12 +74,62 @@
                     <!--buttons to edit, save, and add inventory items-->
                     <div class="flex w-full justify-end gap-2">
                         <button id="editBtn" onclick="editInventory()" class="px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Edit</button>
+                        <button id="cancelBtn" onclick="cancelInventory()" class="hidden px-4 py-2 border border-[#2D3F52] text-[#2D3F52] rounded disabled:opacity-50">Cancel</button>
                         <button id="saveBtn" onclick="saveInventory()" class="hidden px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Save</button>
                         <button id="addBtn" onclick="addInventory()" class="hidden px-4 py-2 bg-[#567C8D] text-white shadow-sm hover:translate-y-px hover:inset-shadow-sm hover:bg-[#567C8D]/90 rounded">Add</button>
                     </div>
                 </div>
             </div>
         </main>
+                <!--restock ingredient dialog-->
+        <dialog id="restockDialog" class="fixed inset-0 m-auto w-full max-w-lg rounded-lg border border-[#567C8D] bg-[#F5EFEB] p-6 shadow-xl backdrop:bg-black/40">
+            <h2 class="text-xl font-semibold text-[#2D3F52] mb-4">Restock Ingredient</h2>
+            <form id="restockForm" onsubmit="submitRestock(event)" class="flex flex-col gap-3">
+                <p id="restockName" class="font-semibold text-lg"></p>
+                <div class="grid grid-cols-2 gap-3 bg-[#C8D9E6] rounded p-3">
+                    <div>
+                        <p class="text-sm">Current Quantity</p>
+                        <p id="restockCurrent" class="font-semibold"></p>
+                    </div>
+                    <div>
+                        <p class="text-sm">Reorder Threshold</p>
+                        <p id="restockThreshold" class="font-semibold"></p>
+                    </div>
+                </div>
+                <label for="restockQuantity" id="restockLabel" class="font-medium">Quantity to restock</label>
+                <input id="restockQuantity" type="number" min="0.001" step="0.001" required oninput="updateRestockPreview()" class="border rounded p-2 bg-white">
+                <div class="bg-[#C8D9E6] rounded p-3">
+                    <p class="text-sm">New Inventory Quantity (estimated)</p>
+                    <p id="restockPreview" class="font-semibold text-lg"></p>
+                </div>
+                <p id="restockMessage" role="status" class="text-sm text-red-700"></p>
+                <div class="flex justify-end gap-3">
+                    <button type="button" id="restockCancelBtn" onclick="closeRestockDialog()" class="px-4 py-2 border border-[#2D3F52] rounded disabled:opacity-50">Cancel</button>
+                    <button type="submit" id="restockSubmitBtn" class="px-4 py-2 bg-[#567C8D] text-white rounded disabled:opacity-50">Confirm Restock</button>
+                </div>
+            </form>
+        </dialog>
+                <!--delete ingredient dialog-->
+        <dialog id="deleteIngredientDialog" class="fixed inset-0 m-auto w-full max-w-lg rounded-lg border border-[#567C8D] bg-[#F5EFEB] p-6 shadow-xl backdrop:bg-black/40">
+            <h2 class="text-xl font-semibold text-[#2D3F52] mb-4">Delete Ingredient</h2>
+            <div class="flex flex-col gap-3">
+                <p>Are you sure you want to delete <strong id="deleteIngredientName"></strong>?</p>
+                <div class="bg-red-50 border border-red-300 rounded p-3 text-sm text-red-800">
+                    <p class="font-semibold mb-2">This action cannot be undone.</p>
+                    <p>Deleting this ingredient will also remove its:</p>
+                    <ul class="list-disc pl-5 mt-1">
+                        <li>Inventory entry</li>
+                        <li>Supplier associations</li>
+                    </ul>
+                </div>
+                <p class="text-sm text-[#2D3F52]">Ingredients associated with recipes cannot be deleted.</p>
+                <p id="deleteIngredientMessage" role="status" class="text-sm text-red-700"></p>
+                <div class="flex justify-end gap-3">
+                    <button id="deleteCancelBtn" onclick="closeDeleteIngredientDialog()" class="px-4 py-2 border border-[#2D3F52] rounded disabled:opacity-50">Cancel</button>
+                    <button id="deleteConfirmBtn" onclick="confirmDeleteIngredient()" class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 disabled:opacity-50">Delete Ingredient</button>
+                </div>
+            </div>
+        </dialog>
 
         <!-- footer later goes into base.html?? -->
         <footer class="bg-[#F5EFEB] border-t border-slate-200 py-6 text-center text-sm text-[#2D3F52]">
@@ -85,6 +137,11 @@
         </footer>
 
         <script>
+            let currentEmployee = null;
+            let saving = false;
+            let isEditing = false;
+            let selectedRestockIngredient = null;
+            let selectedDeleteIngredient = null;
             // read a cookie by name, Django puts the CSRF token in a cookie named "csrftoken"
             function getCookie(name){
                 const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
@@ -154,7 +211,8 @@
                     const button = document.createElement("button");
                     button.className = "order-item w-full text-left px-2 py-1.5 hover:bg-[#567C8D]/40 border-b border-black/70";
                     button.dataset.orderId = row.Order_ID;
-                    let text = `Order #${row.Order_ID} - ${row.Menu_Item} x${row.Quantity}: ${row.Order_Status}`;
+                    const orderType = row.Table_ID === null ? "Takeout" : `Table ${row.Table_ID}`;
+                    let text = `Order #${row.Order_ID} - ${orderType} - ${row.Menu_Item} x${row.Quantity}: ${row.Order_Status}`;
                     if (row.Special_Instructions) {
                         text += ` (${row.Special_Instructions})`;
                     }
@@ -162,11 +220,18 @@
                     button.onclick = () => selectOrderItem(button);
                     list.appendChild(button);
                 });
-            highlightSelected();
+                if (!Array.from(list.children).some(item => item.dataset.orderId === selectedOrderId)) {
+                    selectedOrderId = null;
+                }
+                if (!list.children.length) {
+                    list.textContent = "No incoming orders found.";
+                }
+                highlightSelected();
             }
 
             // clicking an item selects its whole order, status belongs to the order
             function selectOrderItem(clickedOrderItem) {
+                if (saving) return;
                 const orderId = clickedOrderItem.dataset.orderId;
                 selectedOrderId = selectedOrderId === orderId ? null : orderId;
                 highlightSelected();
@@ -176,46 +241,65 @@
             function highlightSelected() {
                 document.querySelectorAll(".order-item").forEach(item => {
                     item.classList.toggle("bg-[#567C8D]/40", item.dataset.orderId === selectedOrderId);
+                    item.disabled = saving;
                 });
                 const row = incomingOrders.find(r => String(r.Order_ID) === selectedOrderId);
                 const status = row ? row.Order_Status : null;
-                document.getElementById("increaseBtn").disabled = !NEXT_STATUS[status];
-                document.getElementById("decreaseBtn").disabled = !PREVIOUS_STATUS[status];
+                const authorized = currentEmployee?.role === "BOH";
+                document.getElementById("increaseBtn").textContent = status === "Pending" ? "Start Preparation" : status === "In Progress" ? "Mark Ready" : "Advance";
+                document.getElementById("decreaseBtn").textContent = status === "Ready" ? "Return to In Progress" : "Revert";
+                document.getElementById("increaseBtn").disabled = saving || !authorized || !NEXT_STATUS[status];
+                document.getElementById("decreaseBtn").disabled = saving || !authorized || !PREVIOUS_STATUS[status];
+                document.getElementById("search").disabled = saving;
+                document.getElementById("searchBtn").disabled = saving;
+                document.getElementById("logoutBtn").disabled = saving || !currentEmployee;
+                document.getElementById("editBtn").disabled = saving || isEditing || currentEmployee?.role !== "Management";
+                document.querySelectorAll(".inventory-actions button").forEach(button => 
+                {
+                    button.disabled = saving || isEditing || currentEmployee?.role !== "Management";
+                });
             }
 
             // move the selected order forward or back one status
             async function changeStatus(direction) {
+                if (saving || currentEmployee?.role !== "BOH") return;
                 const row = incomingOrders.find(r => String(r.Order_ID) === selectedOrderId);
                 if (!row) return;
-                const newStatus = direction === "advance"
-                    ? NEXT_STATUS[row.Order_Status]
-                    : PREVIOUS_STATUS[row.Order_Status];
+                const newStatus = direction === "advance" ? NEXT_STATUS[row.Order_Status] : PREVIOUS_STATUS[row.Order_Status];
                 if (!newStatus) return;
-
-                const error = await sendJson("PATCH", `/api/orders/${selectedOrderId}/status/`, { status: newStatus });
-                if (error) {
-                    showMessage("ordersMessage", error, true);
-                } else {
-                    showMessage("ordersMessage", `Order #${selectedOrderId} is now ${newStatus}.`, false);
+                const orderId = selectedOrderId;
+                if (!window.confirm(`Change Order #${orderId} to ${newStatus}?`)) return;
+                saving = true;
+                highlightSelected();
+                try {
+                    const error = await sendJson("PATCH", `/api/orders/${orderId}/status/`, {status: newStatus});
+                    if (error) 
+                    {
+                        showMessage("ordersMessage", error, true);
+                    }
+                    else {
+                        showMessage("ordersMessage", `Order #${orderId} is now ${newStatus}.`, false);
+                    }
+                    await loadIncomingOrders();
+                    //starting an order uses up ingredients
+                    if (!error && newStatus === "In Progress" && direction === "advance" && !isEditing) {
+                        await loadInventory();
+                    }
                 }
-                await loadIncomingOrders();
-                // starting an order uses up ingredients, so refresh the stock too
-                if (!error && newStatus === "In Progress" && direction === "advance" && !isEditing) {
-                    await loadInventory();
+                catch (error) {
+                    showMessage("ordersMessage", error.message, true);
+                }
+                finally {
+                    saving = false;
+                    highlightSelected();
                 }
             }
-
-            document.getElementById("search").addEventListener("input", showOrders);
-        
-        // inventory 
-        let isEditing = false;
 
             async function loadInventory() {
                 const response = await fetch("/api/inventory/");
                 const result = await response.json();
-                if (!response.ok) {
-                    showMessage("inventoryMessage", errorFor(response, result), true);
-                    return;
+                if (!response.ok || !result.success) {
+                    throw new Error(errorFor(response, result));
                 }
                 const grid = document.getElementById("inventory-grid");
                 grid.replaceChildren();
@@ -246,6 +330,14 @@
                     line.className = "text-sm";
                     line.append("Quantity: ", quantity, " ", unit);
                     card.append(name, line);
+                    //display reorder threshold
+                    const threshold = document.createElement("span");
+                    threshold.className = "threshold";
+                    threshold.textContent = Number(row.Reorder_Threshold);
+                    const thresholdLine = document.createElement("p");
+                    thresholdLine.className = "text-sm";
+                    thresholdLine.append("Reorder Threshold: ", threshold);
+                    card.append(thresholdLine);
 
                     // flag Low Stock / Out of Stock in red
                     if (row.Stock_Status !== "In Stock") {
@@ -253,6 +345,21 @@
                         status.className = "text-xs font-semibold text-red-700";
                         status.textContent = row.Stock_Status;
                         card.append(status);
+                    }
+                    //management inventory actions
+                    if (currentEmployee?.role === "Management") {
+                        const actions = document.createElement("div");
+                        actions.className = "inventory-actions flex justify-end gap-2 mt-2";
+                        const restockBtn = document.createElement("button");
+                        restockBtn.textContent = "Restock";
+                        restockBtn.className = "px-2 py-1 text-xs bg-[#567C8D] text-white rounded disabled:opacity-50";
+                        restockBtn.onclick = () => restockIngredient(row);
+                        const deleteBtn = document.createElement("button");
+                        deleteBtn.textContent = "Delete";
+                        deleteBtn.className = "px-2 py-1 text-xs bg-red-600 text-white rounded disabled:opacity-50";
+                        deleteBtn.onclick = () => deleteIngredient(row.Ingredient_ID, row.Ingredient_Name);
+                        actions.append(restockBtn, deleteBtn);
+                        card.append(actions);
                     }
                     grid.appendChild(card);
                 });
@@ -273,20 +380,54 @@
 
             // switch every card to edit mode
             function editInventory() {
+                if (saving || isEditing || currentEmployee?.role !== "Management") return;
                 isEditing = true;
+                document.querySelectorAll(".inventory-actions").forEach(actions => actions.classList.add("hidden"));
                 document.querySelectorAll(".inventory-item").forEach(item => {
                     item.querySelector("label").replaceChildren(makeInput("text", item.dataset.name));
                     item.querySelector(".quan").replaceChildren(makeInput("number", item.dataset.quantity));
                     item.querySelector(".unit").replaceChildren(makeInput("text", item.dataset.unit));
+                    item.querySelector(".threshold").replaceChildren(makeInput("number", item.dataset.threshold));
                 });
                 showMessage("inventoryMessage", "", false);
                 document.getElementById("editBtn").classList.add("hidden");
                 document.getElementById("saveBtn").classList.remove("hidden");
                 document.getElementById("addBtn").classList.remove("hidden");
+                document.getElementById("cancelBtn").classList.remove("hidden");
             }
+
+                        //discard unsaved inventory changes
+            async function cancelInventory() {
+                if (saving || !isEditing || currentEmployee?.role !== "Management") return;
+                if (!window.confirm("Discard unsaved inventory changes?")) return;
+                saving = true;
+                document.getElementById("cancelBtn").disabled = true;
+                document.getElementById("saveBtn").disabled = true;
+                document.getElementById("addBtn").disabled = true;
+                highlightSelected();
+                try {
+                    await loadInventory();
+                    isEditing = false;
+                    document.getElementById("editBtn").classList.remove("hidden");
+                    document.getElementById("saveBtn").classList.add("hidden");
+                    document.getElementById("addBtn").classList.add("hidden");
+                    document.getElementById("cancelBtn").classList.add("hidden");
+                    showMessage("inventoryMessage", "Changes discarded.", false);
+                }
+                catch (error) {
+                    showMessage("inventoryMessage", error.message, true);
+                }
+                finally {
+                    saving = false;
+                    document.getElementById("cancelBtn").disabled = false;
+                    document.getElementById("saveBtn").disabled = false;
+                    document.getElementById("addBtn").disabled = false;
+                    highlightSelected();
+                }}
 
             // add an empty card for a new ingredient (saved when Save is clicked)
             function addInventory() {
+                if (saving || !isEditing || currentEmployee?.role !== "Management") return;
                 const card = document.createElement("div");
                 card.className = "inventory-item border border-[#2D3F52] p-2 bg-white rounded-lg";
                 card.dataset.new = "true";
@@ -309,32 +450,186 @@
                 line.className = "text-sm";
                 line.append("Quantity: ", quantity, " ", unit);
                 card.append(name, line);
+                //set reorder threshold for new ingredients
+                const threshold = document.createElement("span");
+                threshold.className = "threshold";
+                threshold.append(makeInput("number", "0"));
+                const thresholdLine = document.createElement("p");
+                thresholdLine.className = "text-sm";
+                thresholdLine.append("Reorder Threshold: ", threshold);
+                card.append(thresholdLine);
                 document.getElementById("inventory-grid").appendChild(card);
+            }
+
+            //open restock ingredient dialog
+            function restockIngredient(row) {
+                if (saving || isEditing || currentEmployee?.role !== "Management") return;
+                selectedRestockIngredient = row;
+                document.getElementById("restockName").textContent = row.Ingredient_Name;
+                document.getElementById("restockCurrent").textContent = `${Number(row.Quantity_On_Hand)} ${row.Unit_Of_Measure}`;
+                document.getElementById("restockThreshold").textContent = `${Number(row.Reorder_Threshold)} ${row.Unit_Of_Measure}`;
+                document.getElementById("restockLabel").textContent = `Quantity to restock (${row.Unit_Of_Measure})`;
+                document.getElementById("restockQuantity").value = "";
+                showMessage("restockMessage", "", false);
+                updateRestockPreview();
+                document.getElementById("restockDialog").showModal();
+            }
+
+            //preview the new inventory quantity
+            function updateRestockPreview() {
+                if (!selectedRestockIngredient) return;
+                const quantity = Number(document.getElementById("restockQuantity").value);
+                const current = Number(selectedRestockIngredient.Quantity_On_Hand);
+                const total = current + (Number.isFinite(quantity) && quantity > 0 ? quantity : 0);
+                document.getElementById("restockPreview").textContent = `${Number(total.toFixed(3))} ${selectedRestockIngredient.Unit_Of_Measure}`;
+            }
+
+            //close restock dialog
+            function closeRestockDialog() {
+                if (saving) return;
+                document.getElementById("restockDialog").close();
+                selectedRestockIngredient = null;
+            }
+
+            //submit restock quantity to the database
+            async function submitRestock(event) {
+                event.preventDefault();
+                if (saving || isEditing || !selectedRestockIngredient || currentEmployee?.role !== "Management") return;
+                const ingredient = selectedRestockIngredient;
+                const quantity = document.getElementById("restockQuantity").value;
+                if (!/^\d+(\.\d{1,3})?$/.test(quantity) || Number(quantity) <= 0) {
+                    showMessage("restockMessage", "Enter a positive quantity with up to three decimal places.", true);
+                    return;
+                }
+                if (Number(ingredient.Quantity_On_Hand) + Number(quantity) > 999999999.999) {
+                    showMessage("restockMessage", "Quantity exceeds the maximum inventory limit.", true);
+                    return;
+                }
+                saving = true;
+                document.getElementById("restockSubmitBtn").disabled = true;
+                document.getElementById("restockCancelBtn").disabled = true;
+                document.getElementById("restockQuantity").disabled = true;
+                highlightSelected();
+                try {
+                    const error = await sendJson("POST", `/api/inventory/restock/${ingredient.Ingredient_ID}/`, {quantity: quantity});
+                    if (error) {
+                        showMessage("restockMessage", error, true);
+                        return;
+                    }
+                    document.getElementById("restockDialog").close();
+                    selectedRestockIngredient = null;
+                    try {
+                        await loadInventory();
+                        showMessage("inventoryMessage", `${ingredient.Ingredient_Name} restocked successfully.`, false);
+                    }
+                    catch (error) {
+                        showMessage("inventoryMessage", "Restock succeeded, but inventory could not be refreshed. Reload the page.", true);
+                    }
+                }
+                catch (error) {
+                    showMessage("restockMessage", error.message, true);
+                }
+                finally {
+                    saving = false;
+                    document.getElementById("restockSubmitBtn").disabled = false;
+                    document.getElementById("restockCancelBtn").disabled = false;
+                    document.getElementById("restockQuantity").disabled = false;
+                    highlightSelected();
+                }
+            }
+
+            //open delete ingredient dialog
+            function deleteIngredient(ingredientId, name) {
+                if (saving || isEditing || currentEmployee?.role !== "Management") return;
+                selectedDeleteIngredient = {ingredientId, name};
+                document.getElementById("deleteIngredientName").textContent = name;
+                showMessage("deleteIngredientMessage", "", false);
+                document.getElementById("deleteIngredientDialog").showModal();
+            }
+
+            //close delete ingredient dialog
+            function closeDeleteIngredientDialog() {
+                if (saving) return;
+                document.getElementById("deleteIngredientDialog").close();
+                selectedDeleteIngredient = null;
+            }
+
+            //delete ingredients that are not associated with recipes
+            async function confirmDeleteIngredient() {
+                if (saving || isEditing || !selectedDeleteIngredient || currentEmployee?.role !== "Management") return;
+                const ingredient = selectedDeleteIngredient;
+                saving = true;
+                document.getElementById("deleteConfirmBtn").disabled = true;
+                document.getElementById("deleteCancelBtn").disabled = true;
+                highlightSelected();
+                try {
+                    const error = await sendJson("DELETE", `/api/ingredients/${ingredient.ingredientId}/`);
+                    if (error) {
+                        showMessage("deleteIngredientMessage", error, true);
+                        return;
+                    }
+                    document.getElementById("deleteIngredientDialog").close();
+                    selectedDeleteIngredient = null;
+                    try {
+                        await loadInventory();
+                        showMessage("inventoryMessage", `${ingredient.name} deleted successfully.`, false);
+                    }
+                    catch (error) {
+                        showMessage("inventoryMessage", "Ingredient deleted, but inventory could not be refreshed. Reload the page.", true);
+                    }
+                }
+                catch (error) {
+                    showMessage("deleteIngredientMessage", error.message, true);
+                }
+                finally {
+                    saving = false;
+                    document.getElementById("deleteConfirmBtn").disabled = false;
+                    document.getElementById("deleteCancelBtn").disabled = false;
+                    highlightSelected();
+                }
             }
 
             // send only the changes to the backend, then reload from the database
             async function saveInventory() {
+                if (saving || !isEditing || currentEmployee?.role !== "Management") return;
+                saving = true;
+                document.getElementById("saveBtn").disabled = true;
+                document.getElementById("addBtn").disabled = true;
+                document.getElementById("cancelBtn").disabled = true;
+                highlightSelected();
+                try {
                 const errors = [];
                 for (const item of document.querySelectorAll(".inventory-item")) {
                     const name = item.querySelector("label input").value.trim();
                     const quantity = item.querySelector(".quan input").value;
                     const unit = item.querySelector(".unit input").value.trim();
-
+                    const threshold = item.querySelector(".threshold input").value;
+                    //skip completely empty new cards
+                    if (item.dataset.new && !name && !unit && quantity === "" && Number(threshold) === 0) continue;
+                    //validate ingredient information
+                    if (!name || !unit || name.length > 100 || unit.length > 30) {
+                        errors.push(`${name || "New ingredient"}: Enter a valid name and unit.`);
+                        continue;
+                    }
+                    if (quantity === "" || !Number.isFinite(Number(quantity)) || Number(quantity) < 0) {
+                        errors.push(`${name}: Enter a valid non-negative quantity.`);
+                        continue;
+                    }
+                    if (threshold === "" || !Number.isFinite(Number(threshold)) || Number(threshold) < 0) {
+                        errors.push(`${name}: Enter a valid non-negative reorder threshold.`);
+                        continue;
+                    }
                     if (item.dataset.new) {
-                        if (!name && !unit && quantity === "") continue; // empty new card: skip
                         const error = await sendJson("POST", "/api/ingredients/", {
                             name: name,
                             unit_of_measure: unit,
-                            quantity_on_hand: quantity || 0
+                            quantity_on_hand: quantity,
+                            reorder_threshold: threshold
                         });
                         if (error) errors.push(`${name || "New item"}: ${error}`);
                         continue;
                     }
 
-                    if (quantity === "") {
-                        errors.push(`${item.dataset.name}: quantity is required`);
-                        continue;
-                    }
                     if (name !== item.dataset.name || unit !== item.dataset.unit) {
                         const error = await sendJson("PUT", `/api/ingredients/${item.dataset.ingredientId}/`, {
                             name: name,
@@ -342,57 +637,114 @@
                         });
                         if (error) errors.push(`${item.dataset.name}: ${error}`);
                     }
-                    if (Number(quantity) !== Number(item.dataset.quantity)) {
+                    if (Number(quantity) !== Number(item.dataset.quantity) || Number(threshold) !== Number(item.dataset.threshold)) {
                         const error = await sendJson("PUT", `/api/inventory/${item.dataset.inventoryId}/`, {
                             quantity_on_hand: quantity,
-                            reorder_threshold: item.dataset.threshold
+                            reorder_threshold: threshold
                         });
                         if (error) errors.push(`${item.dataset.name}: ${error}`);
                     }
                 }
-
+                await loadInventory();
                 isEditing = false;
                 document.getElementById("saveBtn").classList.add("hidden");
                 document.getElementById("editBtn").classList.remove("hidden");
                 document.getElementById("addBtn").classList.add("hidden");
-                await loadInventory();
-                if (errors.length > 0) {
+                document.getElementById("cancelBtn").classList.add("hidden");
+                
+                                if (errors.length > 0) {
                     showMessage("inventoryMessage", errors.join(" | "), true);
                 } else {
                     showMessage("inventoryMessage", "Changes saved.", false);
                 }
+                }
+                catch (error) {
+                    showMessage("inventoryMessage", error.message, true);
+                }
+                finally {
+                    saving = false;
+                    document.getElementById("saveBtn").disabled = false;
+                    document.getElementById("addBtn").disabled = false;
+                    document.getElementById("cancelBtn").disabled = false;
+                    highlightSelected();
+                }
             }
-
             // show the employee's name and role; send them to login if they aren't logged in
-            async function showCurrentEmployee() {
+                async function showCurrentEmployee() {
                 const response = await fetch("/api/auth/me/");
-                if (response.status === 401) {
+                if (response.status === 401 || response.status === 403) {
+                    sessionStorage.removeItem("employee");
                     window.location.replace("login.html");
-                    return;
+                    return false;
                 }
                 const result = await response.json();
-                if (!response.ok) return;
-                const employee = result.data;
-                document.getElementById("employeeInfo").textContent =
-                    `${employee.first} ${employee.last} (${employee.role})`;
-                // only Management can use the admin page
-                document.getElementById("adminBtn").hidden = employee.role !== "Management";
+                if (!response.ok || !result.success) {
+                    throw new Error(result.error || "Could not verify employee.");
+                }
+                currentEmployee = result.data;
+                sessionStorage.setItem("employee", JSON.stringify(currentEmployee));
+                document.getElementById("employeeInfo").textContent = `${currentEmployee.first} ${currentEmployee.last} (${currentEmployee.role})`;
+                document.getElementById("adminBtn").hidden = currentEmployee.role !== "Management";
+                document.getElementById("logoutBtn").disabled = false;
+                if (!["BOH", "Management"].includes(currentEmployee.role)) {
+                    showMessage("pageMessage", "Access denied. Only BOH and management can access inventory.", true);
+                    return false;
+                }
+                //only management can edit inventory
+                document.getElementById("editBtn").classList.toggle("hidden", currentEmployee.role !== "Management");
+                //only BOH can change order statuses
+                document.getElementById("increaseBtn").classList.toggle("hidden", currentEmployee.role !== "BOH");
+                document.getElementById("decreaseBtn").classList.toggle("hidden", currentEmployee.role !== "BOH");
+                return true;
             }
 
             // log out, then go to the login page
             async function logout() {
-                await fetch("/api/auth/logout/", {
-                    method: "POST",
-                    headers: { "X-CSRFToken": getCookie("csrftoken") }
-                });
-                sessionStorage.removeItem("employee");
-                window.location.replace("login.html");
+                if (saving || !currentEmployee) return;
+                if (isEditing && !window.confirm("Discard unsaved inventory changes and log out?")) return;
+                saving = true;
+                highlightSelected();
+                try {
+                    const error = await sendJson("POST", "/api/auth/logout/", {});
+                    if (error) throw new Error(error);
+                    sessionStorage.removeItem("employee");
+                    window.location.replace("login.html");
+                }
+                catch (error) {
+                    showMessage("pageMessage", error.message, true);
+                    saving = false;
+                    highlightSelected();
+                }
             }
 
-            // fill the page when it opens
-            showCurrentEmployee();
-            loadIncomingOrders();
-            loadInventory();
+            // fill the page after verifying employee permissions
+            async function initialize() {
+                try {
+                    if (!await showCurrentEmployee()) return;
+                    await loadIncomingOrders();
+                    await loadInventory();
+                    document.getElementById("inventoryContent").hidden = false;
+                    document.getElementById("pageMessage").textContent = "";
+                }
+                catch (error) {
+                    showMessage("pageMessage", error.message, true);
+                }
+            }
+            //prevent closing restock dialog during a database request
+            document.getElementById("restockDialog").addEventListener("cancel", event => {
+                if (saving) event.preventDefault();
+            });
+            document.getElementById("restockDialog").addEventListener("close", () => {
+                selectedRestockIngredient = null;
+            });
+            //prevent closing delete dialog during a database request
+            document.getElementById("deleteIngredientDialog").addEventListener("cancel", event => {
+                if (saving) event.preventDefault();
+            });
+            document.getElementById("deleteIngredientDialog").addEventListener("close", () => {
+                selectedDeleteIngredient = null;
+            });
+            initialize();
         </script>
     </body>
 </html>

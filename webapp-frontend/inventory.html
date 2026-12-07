@@ -640,7 +640,9 @@
                     if (Number(quantity) !== Number(item.dataset.quantity) || Number(threshold) !== Number(item.dataset.threshold)) {
                         const error = await sendJson("PUT", `/api/inventory/${item.dataset.inventoryId}/`, {
                             quantity_on_hand: quantity,
-                            reorder_threshold: threshold
+                            reorder_threshold: threshold,
+                            original_quantity: item.dataset.quantity,
+                            original_threshold: item.dataset.threshold
                         });
                         if (error) errors.push(`${item.dataset.name}: ${error}`);
                     }

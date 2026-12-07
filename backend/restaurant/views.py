@@ -386,7 +386,7 @@ def inventory_view(request):
 @management_required
 def inventory_detail(request, inventory_id):
     data = get_request_data(request)
-    services.update_inventory(inventory_id=inventory_id, quantity_on_hand=data["quantity_on_hand"], reorder_threshold=data["reorder_threshold"], employee_id=request.employee_id)
+    services.update_inventory(inventory_id=inventory_id, quantity_on_hand=data["quantity_on_hand"], reorder_threshold=data["reorder_threshold"], employee_id=request.employee_id, original_quantity=data.get("original_quantity"), original_threshold=data.get("original_threshold"))
     return success_response(message="Inventory updated successfully")
 
 @api_errors

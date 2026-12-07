@@ -1,4 +1,4 @@
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from django.contrib.auth.models import User
 from django.db import connection, transaction
 from django.db.models import F, Count
@@ -44,7 +44,40 @@ def call_procedure(procedure_name, params=None):
             if not cursor.nextset():
                 break
         return results
-    
+
+    #INPUT VALIDATION HELPERS
+def validate_decimal(value, field_name, max_digits, decimal_places, positive=False):
+    try:
+        value = Decimal(str(value))
+    except (InvalidOperation, ValueError, TypeError):
+        raise ValueError(f"{field_name} must be a valid number")
+    if not value.is_finite():
+        raise ValueError(f"{field_name} must be a finite number")
+    if value < 0 or (positive and value == 0):
+        raise ValueError(f"{field_name} must be {'positive' if positive else 'non-negative'}")
+    maximum = Decimal(10) ** (max_digits - decimal_places) - Decimal(10) ** (-decimal_places)
+    if value > maximum:
+        raise ValueError(f"{field_name} exceeds the maximum allowed value")
+    if value != value.quantize(Decimal(10) ** (-decimal_places)):
+        raise ValueError(f"{field_name} cannot have more than {decimal_places} decimal places")
+    return value
+
+def validate_text(value, field_name, max_length):
+    if not isinstance(value, str):
+        raise ValueError(f"{field_name} must be text")
+    value = value.strip()
+    if not value:
+        raise ValueError(f"{field_name} is required")
+    if len(value) > max_length:
+        raise ValueError(f"{field_name} cannot exceed {max_length} characters")
+    return value
+
+def validate_order_quantity(value):
+    quantity = validate_decimal(value, "Item quantity", 10, 0, positive=True)
+    if quantity > 2147483647:
+        raise ValueError("Item quantity exceeds the maximum allowed value")
+    return int(quantity) 
+
 #EMPLOYEE SERVICES
 def get_employees():
     employees = list(
@@ -526,9 +559,12 @@ def create_menu_item(
     employee_id,
     availability=True
 ):
-    price = Decimal(str(price))
-    if price < 0:
-        raise ValueError("Price cannot be negative")
+    name = validate_text(name, "Menu item name", 100)
+    price = validate_decimal(price, "Price", 10, 2)
+    if description is not None and not isinstance(description, str):
+        raise ValueError("Description must be text")
+    if not isinstance(availability, bool):
+        raise ValueError("Availability must be true or false")
     if not Management.objects.filter(
         employee_id=employee_id
     ).exists():
@@ -552,9 +588,12 @@ def update_menu_item(
     availability,
     employee_id
 ):
-    price = Decimal(str(price))
-    if price < 0:
-        raise ValueError("Price cannot be negative")
+    name = validate_text(name, "Menu item name", 100)
+    price = validate_decimal(price, "Price", 10, 2)
+    if description is not None and not isinstance(description, str):
+        raise ValueError("Description must be text")
+    if not isinstance(availability, bool):
+        raise ValueError("Availability must be true or false")
 
     if not Management.objects.filter(
         employee_id=employee_id
@@ -608,13 +647,9 @@ def add_recipe_ingredient(
     ingredient_id,
     quantity_required
 ):
-    quantity_required = Decimal(
-        str(quantity_required)
-    )
-    if quantity_required <= 0:
-        raise ValueError(
-            "Required quantity must be positive"
-        )
+    quantity_required = validate_decimal(quantity_required, "Required quantity", 10, 3, positive=True)
+    MenuItem.objects.get(menu_item_id=menu_item_id)
+    Ingredient.objects.get(ingredient_id=ingredient_id)
     Requires.objects.update_or_create(
         menu_item_id=menu_item_id,
         ingredient_id=ingredient_id,
@@ -682,11 +717,7 @@ def create_order(customer_id, employee_id, table_id,items):
             raise ValueError("Customer is not seated at this table")
     order = Order.objects.create(customer_id=customer_id, employee_id=employee_id, table_id=table_id, order_status="Pending", order_date_time=timezone.now())
     for line_number, item in enumerate(items, start=1):
-        quantity = int(item["quantity"])
-        if quantity <= 0:
-            raise ValueError(
-                "Item quantity must be positive"
-            )
+        quantity = validate_order_quantity(item["quantity"])
         menu_item = MenuItem.objects.get(
             menu_item_id=item["menu_item_id"],
             availability=True
@@ -719,11 +750,7 @@ def update_order_items(order_id, items):
         order_id=order_id
     ).delete()
     for line_number, item in enumerate(items, start=1):
-        quantity = int(item["quantity"])
-        if quantity <= 0:
-            raise ValueError(
-                "Item quantity must be positive"
-            )
+        quantity = validate_order_quantity(item["quantity"])
         menu_item = MenuItem.objects.get(
             menu_item_id=item["menu_item_id"],
             availability=True
@@ -745,6 +772,7 @@ def add_order_item(
     quantity,
     special_instructions=""
 ):
+    quantity = validate_order_quantity(quantity)
     return call_procedure(
         "AddOrderItem",
         [
@@ -815,16 +843,10 @@ def create_ingredient(
     reorder_threshold,
     employee_id
 ):
-    quantity_on_hand = Decimal(
-        str(quantity_on_hand)
-    )
-    reorder_threshold = Decimal(
-        str(reorder_threshold)
-    )
-    if quantity_on_hand < 0 or reorder_threshold < 0:
-        raise ValueError(
-            "Inventory quantities cannot be negative"
-        )
+    name = validate_text(name, "Ingredient name", 100)
+    unit_of_measure = validate_text(unit_of_measure, "Unit of measure", 30)
+    quantity_on_hand = validate_decimal(quantity_on_hand, "Stock quantity", 12, 3)
+    reorder_threshold = validate_decimal(reorder_threshold, "Reorder threshold", 12, 3)
     if not Management.objects.filter(
         employee_id=employee_id
     ).exists():
@@ -853,12 +875,8 @@ def update_ingredient(
     name,
     unit_of_measure,
 ):
-    name=name.strip()
-    unit_of_measure=unit_of_measure.strip()
-    if not name or not unit_of_measure:
-        raise ValueError(
-            "Name and unit measure are required"
-        )
+    name = validate_text(name, "Ingredient name", 100)
+    unit_of_measure = validate_text(unit_of_measure, "Unit of measure", 30)
     return Ingredient.objects.filter(
         ingredient_id=ingredient_id
     ).update(
@@ -909,6 +927,7 @@ def get_low_stock():
         "GetLowStockIngredients"
     )
 def restock_ingredient(ingredient_id, quantity):
+    quantity = validate_decimal(quantity, "Restock quantity", 12, 3, positive=True)
     return call_procedure(
         "RestockIngredient",
         [
@@ -921,22 +940,12 @@ def update_inventory(
     inventory_id,
     quantity_on_hand,
     reorder_threshold,
-    employee_id
+    employee_id,
+    original_quantity=None,
+    original_threshold=None
 ):
-    quantity_on_hand = Decimal(
-        str(quantity_on_hand)
-    )
-    reorder_threshold = Decimal(
-        str(reorder_threshold)
-    )
-    if quantity_on_hand < 0:
-        raise ValueError(
-            "Stock quantity cannot be negative"
-        )
-    if reorder_threshold < 0:
-        raise ValueError(
-            "Reorder threshold cannot be negative"
-        )
+    quantity_on_hand = validate_decimal(quantity_on_hand, "Stock quantity", 12, 3)
+    reorder_threshold = validate_decimal(reorder_threshold, "Reorder threshold", 12, 3)
     if not Management.objects.filter(
         employee_id=employee_id
     ).exists():
@@ -946,6 +955,15 @@ def update_inventory(
     inventory = InventoryEntry.objects.select_for_update().get(
         inventory_id=inventory_id
     )
+    #prevent overwriting inventory changed by another employee
+    if original_quantity is not None:
+        original_quantity = validate_decimal(original_quantity, "Original quantity", 12, 3)
+        if inventory.quantity_on_hand != original_quantity:
+            raise ValueError("Inventory quantity has changed. Refresh and try again.")
+    if original_threshold is not None:
+        original_threshold = validate_decimal(original_threshold, "Original threshold", 12, 3)
+        if inventory.reorder_threshold != original_threshold:
+            raise ValueError("Reorder threshold has changed. Refresh and try again.")
     inventory.quantity_on_hand = quantity_on_hand
     inventory.reorder_threshold = reorder_threshold
     inventory.employee_id = employee_id
